@@ -1,7 +1,16 @@
 export const publications = [
   {
+    year: 2026, streams: ['ii'],
+    html: 'Ponce, L. P., Kaplan, S. A., <strong>Kim, J. J.</strong>, Moon, N. A., Dalal, R. S., &amp; Aitken, J. A. (accepted). Incremental advantage of extraversion and neuroticism facets in predicting state work engagement. <i>Journal of Business and Psychology</i>.',
+  },
+  {
+    year: 2026, streams: ['i'],
+    html: 'Son, M., <strong>Kim, J. J.</strong>, Dalal, R. S. Sohn, J., Nguyen, L. K., &amp; Maguire, L. (accepted). Connecting the dots: Rectifying the disconnect between the situational strength and situational substance literatures. <i>European Journal of Personality</i>.',
+  },
+  {
     year: 2026, streams: [],
-    html: 'Ponce, L. P., <strong>Kim, J. J.</strong>, Kaplan, S. A., &amp; Fyffe, S. (accepted). Measure-shortening techniques: A how-to guide for within-person personality research. <i>International Journal of Social Research Methodology</i>.',
+    doi: 'https://doi.org/10.1080/13645579.2026.2718954',
+    html: 'Ponce, L. P., <strong>Kim, J. J.</strong>, Kaplan, S. A., &amp; Fyffe, S. (2026). Measure-shortening techniques: A how-to guide for within-person personality research. <i>International Journal of Social Research Methodology</i>.',
   },
   {
     year: 2026, streams: ['i'],
