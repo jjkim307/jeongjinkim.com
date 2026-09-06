@@ -1,6 +1,6 @@
 import { publications } from './publications.js';
 
-export const cvUpdated = 'August 25, 2026';
+export const cvUpdated = 'September 6, 2026';
 
 const p = (s) => s; // readability no-op for long strings
 
@@ -41,6 +41,7 @@ export const cvSections = [
     items: [
       { label: '', html: p('Baines, J. I., Dalal, R. S., <strong>Kim, J. J.</strong>, Aitken, J. A., Kaplan, S. A., Zhu, Z., Hassani, J. (Invited for R4). Research on remote work and counterproductive work behavior. <i>Human Performance</i>.') },
       { label: '', html: p('Dalal, R. S., <strong>Kim, J. J.</strong>, Son, M., Sohn, J., Nguyen, L. K., &amp; Maguire, L. (Under review). Research on situational and personality strength.') },
+      { label: '', html: p('<strong>Kim, J. J.</strong>, Dalal, R. S., Son, M., &amp; Jang, H. (Under review). Research on social cognitions of counterproductive work behavior.') },
     ],
   },
   {

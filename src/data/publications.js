@@ -1,11 +1,12 @@
 export const publications = [
   {
-    year: 2026, streams: ['ii'],
-    html: 'Ponce, L. P., Kaplan, S. A., <strong>Kim, J. J.</strong>, Moon, N. A., Dalal, R. S., &amp; Aitken, J. A. (accepted). Incremental advantage of extraversion and neuroticism facets in predicting state work engagement. <i>Journal of Business and Psychology</i>.',
-  },
-  {
     year: 2026, streams: ['i'],
     html: 'Son, M., <strong>Kim, J. J.</strong>, Dalal, R. S. Sohn, J., Nguyen, L. K., &amp; Maguire, L. (accepted). Connecting the dots: Rectifying the disconnect between the situational strength and situational substance literatures. <i>European Journal of Personality</i>.',
+  },
+  {
+    year: 2026, streams: ['ii'],
+    doi: 'https://doi.org/10.1007/s10869-026-10147-7',
+    html: 'Ponce, L. P., Kaplan, S. A., Dalal, R. S., <strong>Kim, J. J.</strong>, Moon, N. A., &amp; Aitken, J. A. (2026). Incremental advantage of extraversion and neuroticism facets in predicting state work engagement. <i>Journal of Business and Psychology</i>.',
   },
   {
     year: 2026, streams: [],
