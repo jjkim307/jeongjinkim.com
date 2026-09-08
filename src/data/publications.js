@@ -1,7 +1,8 @@
 export const publications = [
   {
     year: 2026, streams: ['i'],
-    html: 'Son, M., <strong>Kim, J. J.</strong>, Dalal, R. S. Sohn, J., Nguyen, L. K., &amp; Maguire, L. (accepted). Connecting the dots: Rectifying the disconnect between the situational strength and situational substance literatures. <i>European Journal of Personality</i>.',
+    doi: 'https://doi.org/10.1177/08902070261490220',
+    html: 'Son, M., <strong>Kim, J. J.</strong>, Dalal, R. S. Sohn, J., Nguyen, L. K., &amp; Maguire, L. (2026). Connecting the dots: Rectifying the disconnect between the situational strength and situational substance literatures. <i>European Journal of Personality</i>.',
   },
   {
     year: 2026, streams: ['ii'],
