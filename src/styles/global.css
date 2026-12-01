@@ -1,5 +1,5 @@
 :root {
-  --bg: #f8f6f3;
+  --bg: #ffffff;
   --surface: #fff;
   --border: #e5e0d8;
   --border-light: #efebe4;
@@ -9,7 +9,7 @@
   --text-statement: #4a443c;
   --crimson: #841617;
   --crimson-hover: #6d1213;
-  --max-width: 760px;
+  --max-width: 960px;
   --nav-height: 64px;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
@@ -51,25 +51,23 @@ h1, h2, h3 { font-weight: 600; line-height: 1.25; }
   backdrop-filter: blur(6px);
   border-bottom: 1px solid var(--border);
 }
+/* Full-width bar: name far left, tabs beside it, text-size control far right */
 .header-inner {
-  max-width: calc(var(--max-width) + 3rem);
-  margin: 0 auto;
   min-height: var(--nav-height);
-  padding: 0.35rem 1.5rem;
+  padding: 0.35rem 1.5rem 0.35rem 3rem;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem 1.75rem;
   flex-wrap: wrap;
 }
 .logotype {
   font-family: var(--font-serif);
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 1.1rem;
   text-decoration: none;
 }
-.header-right { display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap; }
 .fs-ctl {
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 0.15rem;
@@ -93,7 +91,7 @@ h1, h2, h3 { font-weight: 600; line-height: 1.25; }
 #fs-value { font-family: var(--font-mono); font-size: 0.55rem; }
 .site-header nav { display: flex; gap: 1rem; }
 .tab {
-  font-size: 0.65rem;
+  font-size: 0.72rem;
   text-decoration: none;
   color: var(--text-secondary);
   padding: 0.35rem 0;
@@ -119,21 +117,22 @@ main section + section { margin-top: 2.4rem; }
   margin: 0 0 0.9rem;
 }
 
-/* Hero */
-.hero { display: flex; gap: 2rem; align-items: flex-start; }
-.hero-text { flex: 1; min-width: 0; }
-.hero h1 { font-size: 1.6rem; margin: 0 0 0.4rem; }
+/* Hero: profile column (portrait, name, titles, buttons) beside the About text */
+.hero { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 2.75rem; align-items: start; }
+.profile { text-align: center; }
+.hero h1 { font-size: 1.3rem; margin: 1rem 0 0.45rem; }
 .hero h1 .phd { font-weight: 400; color: var(--text-secondary); }
-.hero-role { font-size: 0.75rem; margin: 0 0 0.1rem; }
-.hero-affil { font-size: 0.7rem; color: var(--text-secondary); margin: 0 0 0.9rem; }
-.hero-statement {
-  font-size: 0.85rem;
-  font-style: italic;
-  color: var(--text-statement);
-  margin: 0 0 1.1rem;
-}
-.hero-links { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.hero-role { font-size: 0.72rem; margin: 0 0 0.1rem; }
+.hero-affil { font-size: 0.68rem; color: var(--text-secondary); margin: 0 0 0.9rem; }
+/* Two buttons per row at normal text size; one per row once labels no longer fit */
+.hero-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.6rem), 1fr)); gap: 0.45rem; }
+.hero-links .btn { padding: 0.45rem 0.4rem; white-space: nowrap; }
+.hero-about .phd-note { margin-top: 1.2rem; }
 .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   font-size: 0.62rem;
   padding: 0.4rem 0.8rem;
   border-radius: 6px;
@@ -145,9 +144,11 @@ main section + section { margin-top: 2.4rem; }
 .btn:hover { border-color: var(--text-muted); }
 .btn.primary { background: var(--crimson); border-color: var(--crimson); color: #fff; }
 .btn.primary:hover { background: var(--crimson-hover); border-color: var(--crimson-hover); }
+.btn svg { width: 1.15em; height: 1.15em; flex: none; }
 .hero-headshot {
-  width: 270px;
-  max-width: 38vw;
+  display: block;
+  width: 300px;
+  max-width: 100%;
   height: auto;
   border-radius: 8px;
   box-shadow: 0 2px 12px rgba(43, 39, 35, 0.14);
@@ -224,6 +225,10 @@ main section + section { margin-top: 2.4rem; }
 .page-title { font-size: 1.25rem; margin: 0 0 0.6rem; }
 .page-intro { font-size: 0.75rem; color: var(--text-statement); }
 
+/* Readable line length for body text on text pages; the page itself stays 960px wide.
+   In rem so line length holds steady when the text-size control changes. */
+.page-intro, .stream p, .course p, .comments li, .about p, .about ul { max-width: 33.5rem; }
+
 /* Personal photo grid */
 .photo-grid {
   display: grid;
@@ -259,15 +264,18 @@ main section + section { margin-top: 2.4rem; }
   font-size: 0.6rem;
   color: var(--text-muted);
 }
-.footer-links { display: flex; gap: 0.9rem; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; }
 .footer-links a { text-decoration: none; border-bottom: 1.5px solid var(--crimson); padding-bottom: 1px; }
 
 /* Mobile */
 @media (max-width: 720px) {
   .header-inner { flex-direction: column; align-items: center; padding: 0.6rem 1rem; }
-  .hero { flex-direction: column-reverse; align-items: center; text-align: center; }
-  .hero-links { justify-content: center; }
-  .hero-headshot { max-width: 60vw; }
+  .site-header nav { flex-wrap: wrap; justify-content: center; gap: 0.2rem 1rem; }
+  .site-header { position: static; }
+  .fs-ctl { display: none; }
+  .hero { grid-template-columns: 1fr; gap: 2rem; }
+  .profile { max-width: 320px; margin: 0 auto; }
+  .hero-headshot { margin: 0 auto; max-width: 70vw; }
   .cv-row { flex-direction: column; gap: 0.1rem; }
   .cv-label { flex: none; }
 }

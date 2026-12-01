@@ -12,18 +12,16 @@ const tabs = [
 <header class="site-header">
   <div class="header-inner">
     <a class="logotype" href="/">JeongJin Kim</a>
-    <div class="header-right">
-      <div class="fs-ctl" role="group" aria-label="Text size">
-        <span class="fs-label">Text size</span>
-        <button id="fs-dec" type="button" aria-label="Decrease text size">A&minus;</button>
-        <button id="fs-reset" type="button" aria-label="Reset text size"><span id="fs-value">100%</span></button>
-        <button id="fs-inc" type="button" aria-label="Increase text size">A+</button>
-      </div>
-      <nav aria-label="Main">
-        {tabs.map((t) => (
-          <a class:list={['tab', { on: active === t.key }]} href={t.href} aria-current={active === t.key ? 'page' : undefined}>{t.label}</a>
-        ))}
-      </nav>
+    <nav aria-label="Main">
+      {tabs.map((t) => (
+        <a class:list={['tab', { on: active === t.key }]} href={t.href} aria-current={active === t.key ? 'page' : undefined}>{t.label}</a>
+      ))}
+    </nav>
+    <div class="fs-ctl" role="group" aria-label="Text size">
+      <span class="fs-label">Text size</span>
+      <button id="fs-dec" type="button" aria-label="Decrease text size">A&minus;</button>
+      <button id="fs-reset" type="button" aria-label="Reset text size"><span id="fs-value">100%</span></button>
+      <button id="fs-inc" type="button" aria-label="Increase text size">A+</button>
     </div>
   </div>
 </header>
