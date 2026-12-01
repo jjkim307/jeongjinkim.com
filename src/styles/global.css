@@ -10,6 +10,8 @@
   --crimson: #841617;
   --crimson-hover: #6d1213;
   --max-width: 960px;
+  --profile-col: 300px;   /* Home portrait column; header name box uses the same width */
+  --col-gap: 2.75rem;     /* gap between portrait and Bio columns; header uses it before the tabs */
   --nav-height: 64px;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
@@ -54,16 +56,23 @@ h1, h2, h3 { font-weight: 600; line-height: 1.25; }
 /* Full-width bar: name far left, tabs beside it, text-size control far right */
 .header-inner {
   min-height: var(--nav-height);
-  padding: 0.35rem 1.5rem 0.35rem 3rem;
+  padding: 0.35rem 1.5rem;
+  /* Name lines up with the left edge of the 960px content column (main's own 1.5rem padding included) */
+  padding-left: max(1.5rem, calc((100% - var(--max-width)) / 2 + 1.5rem));
   display: flex;
   align-items: center;
-  gap: 0.5rem 1.75rem;
+  gap: 0.5rem 1rem;
   flex-wrap: wrap;
 }
+/* Name box is as wide as the portrait column (name flush with the portrait's left edge),
+   so the first tab starts where the Bio column starts */
 .logotype {
+  flex: 0 0 var(--profile-col);
+  margin-right: calc(var(--col-gap) - 1rem);  /* name-to-tabs gap totals --col-gap */
+  text-align: left;
   font-family: var(--font-serif);
   font-weight: 600;
-  font-size: 1.1rem;
+  font-size: 1rem;
   text-decoration: none;
 }
 .fs-ctl {
@@ -118,7 +127,7 @@ main section + section { margin-top: 2.4rem; }
 }
 
 /* Hero: profile column (portrait, name, titles, buttons) beside the About text */
-.hero { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 2.75rem; align-items: start; }
+.hero { display: grid; grid-template-columns: var(--profile-col) minmax(0, 1fr); gap: var(--col-gap); align-items: start; }
 .profile { text-align: center; }
 .hero h1 { font-size: 1.3rem; margin: 1rem 0 0.45rem; }
 .hero h1 .phd { font-weight: 400; color: var(--text-secondary); }
@@ -267,9 +276,15 @@ main section + section { margin-top: 2.4rem; }
 .footer-links { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; }
 .footer-links a { text-decoration: none; border-bottom: 1.5px solid var(--crimson); padding-bottom: 1px; }
 
+/* Mid-size windows: drop the "Text size" word so the header stays on one row (group keeps its aria-label) */
+@media (min-width: 721px) and (max-width: 1440px) {
+  .fs-label { display: none; }
+}
+
 /* Mobile */
 @media (max-width: 720px) {
   .header-inner { flex-direction: column; align-items: center; padding: 0.6rem 1rem; }
+  .logotype { flex: none; }
   .site-header nav { flex-wrap: wrap; justify-content: center; gap: 0.2rem 1rem; }
   .site-header { position: static; }
   .fs-ctl { display: none; }
