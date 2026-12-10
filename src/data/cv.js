@@ -8,22 +8,21 @@ export const cvSections = [
   {
     id: 'appointment', en: 'Academic Appointment',
     items: [
-      { label: '2025–', html: p('<strong>Assistant Professor</strong><br>Department of Psychology (Industrial-Organizational)<br>The University of Oklahoma (Norman, OK)<br>August 2025 – present') },
+      { label: '2025–', html: p('<strong>Assistant Professor</strong><br>Department of Psychology (Area: Industrial-Organizational Psychology)<br>The University of Oklahoma (Norman, OK)<br>August 2025 – present') },
     ],
   },
   {
     id: 'education', en: 'Education',
     items: [
-      { label: '2025', html: p('<strong>Ph.D. Industrial-Organizational Psychology</strong>, George Mason University<br>Dissertation committee: Reeshad S. Dalal, Ph.D. (Chair), Seth A. Kaplan, Ph.D., and Sarah M. Wittman, Ph.D.<br>Dissertation title: <i>Conditions under which the behavior of employees with attention-deficit/hyperactivity disorder is misperceived as low job performance</i>') },
-      { label: '2022', html: p('<strong>M.A. Industrial-Organizational Psychology</strong> (concurrent degree with Ph.D.), George Mason University') },
-      { label: '2019', html: p('<strong>M.A. Psychology</strong> (Industrial-Organizational Psychology emphasis), Yonsei University<br>Thesis committee: Young Woo Sohn, Ph.D. (Chair), Kwanghee Han, Ph.D., and Suran Lee, Ph.D.<br>Thesis title: <i>Examining when and why overqualified workers engage in extra-role behaviors: Testing a moderated mediation model</i>') },
-      { label: '2016', html: p('<strong>B.A. Psychology</strong>, University of Wisconsin–Madison<br>Faculty advisor: Judy M. Harackiewicz, Ph.D.<br>Graduate student advisor: Cameron A. Hecht, Ph.D.<br>Thesis title: <i>Effects of utility-value intervention variations differ by student ethnicity and self-construal</i>') },
+      { label: '2025', html: p('<strong>Ph.D. Industrial-Organizational Psychology</strong>, George Mason University') },
+      { label: '2019', html: p('<strong>M.A. Psychology</strong> (Industrial-Organizational Psychology emphasis), Yonsei University') },
+      { label: '2016', html: p('<strong>B.A. Psychology</strong>, University of Wisconsin–Madison') },
     ],
   },
   {
     id: 'interests', en: 'Research Interests',
     items: [
-      { label: '', html: p('I am interested in the cognitive, affective, and social processes that shape individuals’ job performance and well-being in the workplace. My work generally falls into one or more of the following areas:<ul><li>Person–situation interactions, with a particular emphasis on situational factors (e.g., situational strength and content),</li><li>Job affect/emotion and attitudes such as job boredom and work engagement, and</li><li>Individual work performance behavior such as counterproductive work behavior and organizational citizenship behavior.</li></ul>') },
+      { label: '', html: p('I am interested in the cognitive, affective, and social processes that shape individuals’ job performance and well-being in the workplace. My work generally falls into one or more of the following areas:<ul><li>Person–situation interactions</li><li>Affect and attitudes</li><li>Performance and behavior at work</li></ul>') },
     ],
   },
   {
@@ -37,11 +36,10 @@ export const cvSections = [
     })),
   },
   {
-    id: 'underreview', en: 'Revise and Resubmit (R&R) or Under Review',
+    id: 'underreview', en: 'Revise and Resubmit or Under Review',
     items: [
-      { label: '', html: p('Baines, J. I., Dalal, R. S., <strong>Kim, J.</strong>, Aitken, J. A., Kaplan, S. A., Zhu, Z., Hassani, J. (requested for R4). Research on remote work and counterproductive work behavior. <i>Human Performance</i>.') },
-      { label: '', html: p('<strong>Kim, J.</strong>, Dalal, R. S., Son, M., &amp; Jang, H. (requested for R1). Research on social cognitions of counterproductive work behavior. <i>Journal of Organizational Behavior</i>.') },
-      { label: '', html: p('Dalal, R. S., <strong>Kim, J.</strong>, Son, M., Sohn, J., Nguyen, L. K., &amp; Maguire, L. (under review). Research on situational and personality strength. <i>Journal of Applied Psychology</i>.') },
+      { label: '', html: p('Baines, J. I., Dalal, R. S., <strong>Kim, J.</strong>, Aitken, J. A., Kaplan, S. A., Zhu, Z., Hassani, J. (Under review). Research on remote work and counterproductive work behavior. <i>Human Performance</i>.') },
+      { label: '', html: p('<strong>Kim, J.</strong>, Dalal, R. S., Son, M., &amp; Jang, H. (invited for R1). Research on social cognitions of counterproductive work behavior. <i>Journal of Organizational Behavior</i>.') },
     ],
   },
   {
@@ -79,6 +77,7 @@ export const cvSections = [
     id: 'presentations', en: 'Conference Presentations',
     note: 'Boldface denotes my initials. An asterisk denotes the presenter.',
     items: [
+      { label: '30.', html: p('<strong>Kim, J.</strong>*, Son, M., &amp; Han, J. (2027, February 11–13). A short measure of situational strength for within-person research [Poster]. Society for Personality and Social Psychology 2027 Annual Convention, Philadelphia, PA, USA.') },
       { label: '29.', html: p('<strong>Kim, J.</strong>*, Son, M., Jang, H., &amp; Dalal, R. S. (2026, April 29–May 2). Apples and oranges? How ADHD behavior is confused with low job performance [Poster]. Society for Industrial and Organizational Psychology 2026 Conference, New Orleans, LA, USA.') },
       { label: '28.', html: p('Freire, J. (Co-Chair), Keegan, Q. (Co-Chair), Blocker, C., <strong>Kim, J.</strong>, Kuykendall, L. E., Sutphin, D. J., &amp; Vincent, C. (2026, April 29–May 2). Fake it ’til you... Wait, am I actually making it? A discussion on imposter syndrome [Panel]. Society for Industrial and Organizational Psychology 2026 Conference, New Orleans, LA, USA.') },
       { label: '27.', html: p('<strong>Kim, J.</strong>* (Co-Chair), Dalal, R. S. (Co-Chair), &amp; Green, J. P.* (Discussant). (2025, April 2–5). Decoding work situations: The nomological network of situational content and strength [Symposium]. Society for Industrial and Organizational Psychology 2025 Conference, Denver, CO, USA.') },
@@ -114,21 +113,24 @@ export const cvSections = [
     id: 'advising', en: 'Advising',
     items: [
       { label: '', html: p('<strong>Doctoral Dissertations</strong>') },
-      { label: 'TBD', html: p('Amanda Stephens (Committee member)<br><i>The role of workplace supports: An investigation of employees with and without ADHD</i>') },
+      { label: '', html: p('Amanda Stephens (dissertation defended; Committee member)') },
       { label: '', html: p('<strong>Master’s Theses</strong>') },
-      { label: 'TBD', html: p('Theo Meyer (Committee member)<br><i>Comparing approaches to time series clustering for intensive longitudinal data: A Monte Carlo simulation study</i> — proposal defended') },
-      { label: 'TBD', html: p('Gabrielle Mellor (Committee member)<br>Topic TBD') },
+      { label: '', html: p('Theo Meyer (thesis defended; Committee member)') },
+      { label: '', html: p('Gabrielle Mellor (thesis proposal defended; Committee member)') },
     ],
   },
   {
     id: 'teaching', en: 'Teaching Experience',
     items: [
       { label: '', html: p('<strong>The University of Oklahoma</strong>') },
-      { label: 'Fall 2026', html: p('Work Motivation and Emotions (PSY 6703-001) — Instructor') },
-      { label: 'Fall 2026', html: p('Introduction to Industrial-Organizational Psychology (PSY 3753-995) — Instructor') },
-      { label: 'Spring 2026', html: p('Introduction to Industrial-Organizational Psychology (PSY 3753-996) — Instructor') },
-      { label: 'Fall 2025', html: p('Understanding Statistics (PSY 2003-001) — Instructor') },
-      { label: 'Fall 2025', html: p('Introduction to Industrial-Organizational Psychology (PSY 3753-001) — Instructor') },
+      { label: 'Fall 2027', html: p('Performance Behavior at Work (PSY 6703-001; graduate)') },
+      { label: 'Fall 2027', html: p('Introduction to Industrial-Organizational Psychology (PSY 3753-995; undergraduate)') },
+      { label: 'Spring 2027', html: p('Introduction to Industrial-Organizational Psychology (PSY 3753-995; undergraduate)') },
+      { label: 'Fall 2026', html: p('Work Motivation and Emotions (PSY 6703-001; graduate)') },
+      { label: 'Fall 2026', html: p('Introduction to Industrial-Organizational Psychology (PSY 3753-995; undergraduate)') },
+      { label: 'Spring 2026', html: p('Introduction to Industrial-Organizational Psychology (PSY 3753-996; undergraduate)') },
+      { label: 'Fall 2025', html: p('Understanding Statistics (PSY 2003-001; undergraduate)') },
+      { label: 'Fall 2025', html: p('Introduction to Industrial-Organizational Psychology (PSY 3753-001; undergraduate)') },
       { label: '', html: p('<strong>George Mason University</strong>') },
       { label: 'Fall 2023', html: p('General Linear Modeling I (PSYC 642) — Lab Teaching Assistant') },
       { label: 'Spring 2023', html: p('Research Methods in Psychology (PSYC 301) — Lab Teaching Assistant') },
