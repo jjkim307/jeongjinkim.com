@@ -277,14 +277,15 @@ describe('text size', () => {
   const smaller = () => screen.getByRole('button', { name: 'Smaller text' }) as HTMLButtonElement;
   const larger = () => screen.getByRole('button', { name: 'Larger text' }) as HTMLButtonElement;
 
-  it('starts at the default step with A- and A+ in the top bar, left of the date', async () => {
+  it('starts at the default step with A- and A+ in the top bar; the date is the page heading below it', async () => {
     const { container } = await renderApp();
     expect(scaleOf(container)).toBe('1');
     expect(smaller().textContent).toBe('A-');
     expect(larger().textContent).toBe('A+');
     const date = screen.getByText('Tuesday, December 15');
     expect(larger().compareDocumentPosition(date) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(larger().closest('.bar')).toBe(date.closest('.bar'));
+    expect(larger().closest('.bar')).not.toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'Tuesday, December 15' })).toBe(date);
   });
 
   it('each button moves one step and stores it; the ends disable their button', async () => {

@@ -51,7 +51,7 @@ describe('TodayPage', () => {
     expect(rows.map((r) => r.querySelector('.text')!.textContent)).toEqual([
       'Sample overdue', 'Sample grades', 'Sample reviews',
     ]);
-    expect(rows[1].textContent).toContain('Course 101 · Wed 12/16');
+    expect([...rows[1].querySelectorAll('.meta > span')].map((e) => e.textContent)).toEqual(['Course 101', 'Wed 12/16']);
   });
 
   it('labels hard deadlines due today and tomorrow', async () => {
@@ -120,9 +120,9 @@ describe('TodayPage', () => {
   it('shows Follow up, Extend, and Close only on a due waiting item; Close sets closedOn', async () => {
     const { store } = await setup();
     const irb = line('Sample irb');
-    expect(irb.textContent).toContain('Paper A · until Sat 12/12');
+    expect([...irb.querySelectorAll('.meta > span')].map((e) => e.textContent)).toEqual(['Paper A', 'until Sat 12/12']);
     const coauthor = line('Sample coauthor');
-    expect(coauthor.textContent).toContain('Course 101 · until Sun 12/20');
+    expect([...coauthor.querySelectorAll('.meta > span')].map((e) => e.textContent)).toEqual(['Course 101', 'until Sun 12/20']);
     expect(within(coauthor).queryAllByRole('button').map((b) => b.textContent)).toEqual(['Sample coauthor']);
     for (const name of ['Follow up', 'Extend', 'Close']) expect(within(irb).getByRole('button', { name })).toBeTruthy();
     await click(within(irb).getByRole('button', { name: 'Close' }));

@@ -94,7 +94,7 @@ export function TodayPage({ tasks, addMode = 'button' }: { tasks: Tasks; addMode
         {tickable ? checkbox(h.entry, false) : <span class="box-gap" />}
         <span class="hard-when">{hardLabel(h.daysLeft)}</span>
         {text(h.entry, h.entry.repeat ? h.due : null)}
-        <span class="p">{`${h.project.name} · ${formatShort(h.due)}`}</span>
+        <span class="p meta"><span>{h.project.name}</span><span class="md">{formatShort(h.due)}</span></span>
       </li>
     );
   }
@@ -123,7 +123,7 @@ export function TodayPage({ tasks, addMode = 'button' }: { tasks: Tasks; addMode
       <li key={w.entry.id} class={w.due ? 'wait due' : 'wait'}>
         <div class="wait-main">
           {text(w.entry)}
-          <span class="p">{`${w.project.name} · ${until}`}</span>
+          <span class="p meta"><span>{w.project.name}</span><span class="md">{until}</span></span>
         </div>
         {w.due && !open && (
           <div class="wait-actions">

@@ -105,12 +105,12 @@ function Shell({ store, auth, now, view }: { store: Store; auth: Auth; now?: () 
           {tab === 'today' && wide && <AddModeToggle mode={addMode} onChange={setAddMode} />}
           <TextSize scale={view.scale} onChange={view.setScale} />
         </span>
-        <span class="date">{formatLong(tasks.today)}</span>
         <button type="button" class="signout" onClick={() => void auth.signOut()}>
           Sign out
         </button>
       </header>
       <ErrorBanner error={tasks.error} onDismiss={tasks.dismissError} />
+      <h1 class="day">{formatLong(tasks.today)}</h1>
       {tasks.snapshot ? <Page tab={tab} tasks={tasks} addMode={addMode} /> : !tasks.error && <p class="quiet">Loading</p>}
     </div>
   );
