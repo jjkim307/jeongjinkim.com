@@ -871,3 +871,149 @@
   background: #fff;
   border: 1.5px solid var(--ink);
 }
+
+/* Projects: areas as sections, projects as rows with quiet controls at the right */
+.tasks-app .projects {
+  max-width: 700px;
+}
+
+.tasks-app .projects ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tasks-app .pj-toggle {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  color: var(--mute);
+  margin-bottom: 6px;
+}
+
+.tasks-app .pj-area {
+  margin-bottom: 18px;
+}
+
+.tasks-app .pj-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+}
+
+.tasks-app .pj-head h2 {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mute);
+  font-weight: 600;
+}
+
+.tasks-app .pj-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.tasks-app .pj-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.tasks-app .pj-row.archived .pj-name {
+  color: var(--mute);
+}
+
+.tasks-app .pj-count {
+  color: var(--mute);
+  font-size: 12px;
+}
+
+.tasks-app .pj-ctl {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.tasks-app .pj-ctl button,
+.tasks-app .pj-text {
+  border-color: transparent;
+  color: var(--mute);
+  font-size: 12px;
+  padding: 2px 6px;
+}
+
+.tasks-app .pj-ctl button:hover,
+.tasks-app .pj-text:hover {
+  color: var(--ink);
+}
+
+.tasks-app .pj-ctl button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.tasks-app .pj-ctl button:disabled:hover {
+  background: none;
+  color: var(--mute);
+}
+
+.tasks-app .pj-ctl select {
+  font: inherit;
+  font-size: 12px;
+  color: var(--mute);
+  background: #fff;
+  border: 1px solid transparent;
+  border-radius: var(--r);
+  padding: 1px 2px;
+}
+
+.tasks-app .pj-ctl select:hover {
+  border-color: var(--line);
+}
+
+.tasks-app .pj-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+
+.tasks-app .pj-edit input[type='text'] {
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 3px 8px;
+  flex: 1;
+  min-width: 160px;
+}
+
+.tasks-app .pj-error {
+  color: var(--hink);
+  flex-basis: 100%;
+}
+
+.tasks-app .pj-add {
+  padding: 4px 0;
+}
+
+.tasks-app .pj-add .pj-text {
+  padding-left: 0;
+}
+
+.tasks-app .pj-add-area {
+  margin-top: 4px;
+}
