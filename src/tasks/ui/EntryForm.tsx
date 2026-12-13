@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { editThisAndLater, editThisOccurrence, newId, type Change } from '../actions';
 import type { Day, Entry, Kind, Snapshot } from '../types';
 import { DatePicker } from './DatePicker';
-import { draftFromEntry, draftToEntry, emptyDraft, validateDraft, type Draft } from './entryForm.ts';
+import { draftFromEntry, draftToEntry, emptyDraft, validateDraft, type Draft } from './entryDraft';
 
 type Props = {
   snapshot: Snapshot;
@@ -93,12 +93,14 @@ export function EntryForm({ snapshot, today, entry, occurrenceDay, onSubmit, onC
             <option value="">Choose a project</option>
             {areas.map((a) => {
               const projects = snapshot.projects
-                .filter((p) => p.areaId === a.id && !p.archived)
+                .filter((p) => p.areaId === a.id && (!p.archived || p.id === entry?.projectId))
                 .sort((x, y) => x.position - y.position);
               if (projects.length === 0) return null;
               return (
                 <optgroup key={a.id} label={a.name}>
-                  {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>{p.archived ? `${p.name} (archived)` : p.name}</option>
+                  ))}
                 </optgroup>
               );
             })}

@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Change } from '../actions';
 import { sampleSnapshot, seriesSnapshot } from '../fixtures';
 import type { Entry } from '../types';
-import { EntryForm } from './EntryForm.tsx';
-import { draftFromEntry, draftToEntry, emptyDraft, validateDraft, type Draft } from './entryForm.ts';
+import { EntryForm } from './EntryForm';
+import { draftFromEntry, draftToEntry, emptyDraft, validateDraft, type Draft } from './entryDraft';
 
 const TODAY = '2026-12-13';
 
@@ -158,6 +158,17 @@ describe('EntryForm', () => {
     const names = Array.from(select.querySelectorAll('option')).map((o) => o.textContent);
     expect(names).toContain('Paper A');
     expect(names).not.toContain('Paper Z');
+  });
+
+  it('shows the archived project of an entry being edited', () => {
+    const snap = sampleSnapshot();
+    const entry = snap.entries.find((e) => e.id === 'inArchived')!;
+    const { onSubmit } = renderForm({ snapshot: snap, entry });
+    const select = screen.getByLabelText('Project') as HTMLSelectElement;
+    expect(select.value).toBe('p3');
+    expect(select.selectedOptions[0].textContent).toBe('Paper Z (archived)');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).toHaveBeenCalledWith({ entries: [entry] });
   });
 
   it('preselects the only active project', () => {
