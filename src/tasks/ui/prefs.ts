@@ -8,8 +8,11 @@ const MODE_KEY = 'tasks.addMode';
 /** How new tasks are added on the Today page: a side panel that is always open, or the Add button. */
 export type AddMode = 'panel' | 'button';
 
-/** Text size steps, smallest to largest; 1 is the default. */
-export const TEXT_SCALES: readonly number[] = [0.9, 1, 1.15, 1.3];
+/** Text size steps, smallest to largest. */
+export const TEXT_SCALES: readonly number[] = [0.9, 1, 1.15, 1.3, 1.45];
+
+/** The step used until the user picks another. */
+export const DEFAULT_SCALE = 1.15;
 
 function read(key: string): string | null {
   try {
@@ -30,7 +33,7 @@ function write(key: string, value: string): void {
 export function readTextScale(): number {
   const raw = read(SCALE_KEY);
   const n = raw === null || raw === '' ? NaN : Number(raw);
-  return TEXT_SCALES.includes(n) ? n : 1;
+  return TEXT_SCALES.includes(n) ? n : DEFAULT_SCALE;
 }
 
 export function writeTextScale(scale: number): void {

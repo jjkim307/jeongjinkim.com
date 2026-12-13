@@ -560,7 +560,15 @@
   white-space: nowrap;
 }
 
+/* When space runs short the project name shortens with an ellipsis; the date never clips */
+.tasks-app .today .meta > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .tasks-app .today .meta .md {
+  flex: none;
   min-width: 5.5em;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -711,8 +719,6 @@
 .tasks-app .today .wait-main .p {
   margin-left: auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .tasks-app .today .wait.due .text {

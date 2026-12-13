@@ -208,10 +208,11 @@ describe('TodayPage', () => {
     expect(container.textContent).not.toContain('Paper Z');
   });
 
-  it('lets the columns shrink and long waiting details truncate', () => {
+  it('lets the columns shrink; long project names truncate but dates stay whole', () => {
     const css = readFileSync(resolve(__dirname, 'tasks.css'), 'utf8');
     expect(css).toMatch(/\.tasks-app \.two > \* \{\s*min-width: 0;/);
-    expect(css).toMatch(/\.tasks-app \.today \.wait-main \.p \{[^}]*text-overflow: ellipsis;/);
+    expect(css).toMatch(/\.tasks-app \.today \.meta > span:first-child \{[^}]*text-overflow: ellipsis;/);
+    expect(css).toMatch(/\.tasks-app \.today \.meta \.md \{[^}]*flex: none;/);
   });
 
   it('shows the timeline, and clicking a bar opens the entry form', async () => {
