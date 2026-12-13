@@ -10,6 +10,7 @@
   --doink: #fff;
   --w1: #e6e8eb;
   --w2: #f3f4f6;
+  --wink: #4b5563;
   --dl: #d55e00;
   --hbg: #fdf4ec;
   --hline: #f0c9a8;
@@ -591,4 +592,282 @@
   .tasks-app .two {
     grid-template-columns: 1fr;
   }
+}
+
+/* Timeline: projects as rows, days as columns, entries as bars */
+.tasks-app .timeline {
+  margin-top: 6px;
+}
+
+.tasks-app .tl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 8px;
+}
+
+.tasks-app .tl-head h2 {
+  margin: 0;
+}
+
+.tasks-app .tl-ctl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.tasks-app .tl-ctl button {
+  font-size: 12px;
+  padding: 2px 8px;
+}
+
+.tasks-app .tl-ctl button.on {
+  background: var(--soft);
+  border-color: var(--do);
+  font-weight: 600;
+}
+
+.tasks-app .tl-sep {
+  width: 8px;
+}
+
+.tasks-app .tl-scroll {
+  overflow-x: auto;
+}
+
+.tasks-app .tl {
+  display: grid;
+  grid-auto-rows: minmax(26px, auto);
+  align-items: center;
+}
+
+.tasks-app .tl .h {
+  align-self: stretch;
+  font-size: 11px;
+  color: var(--mute);
+  text-align: center;
+  white-space: nowrap;
+  padding: 2px 0 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tasks-app .tl .h.w {
+  background: #f8f9fa;
+}
+
+.tasks-app .tl .h.t {
+  color: var(--ink);
+  font-weight: 700;
+  background: var(--soft);
+  border-radius: var(--r) var(--r) 0 0;
+}
+
+/* Semester: only week starts are labelled; the label runs past its narrow column. */
+.tasks-app .tl.semester .h {
+  overflow: visible;
+  text-align: left;
+}
+
+.tasks-app .tl.semester .h.wk {
+  border-left: 1px solid var(--line);
+  padding-left: 2px;
+}
+
+.tasks-app .tl .corner {
+  align-self: stretch;
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.tasks-app .tl .tint {
+  align-self: stretch;
+}
+
+.tasks-app .tl .tint.w {
+  background: #f8f9fa;
+}
+
+.tasks-app .tl .tint.t {
+  background: var(--soft);
+}
+
+.tasks-app .tl .line {
+  align-self: stretch;
+  border-bottom: 1px solid var(--line);
+}
+
+.tasks-app .tl .area {
+  align-self: end;
+  padding: 8px 0 2px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mute);
+  font-weight: 600;
+}
+
+.tasks-app .tl .area span {
+  position: sticky;
+  left: 0;
+}
+
+.tasks-app .tl .n {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--bg);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tasks-app .tl .b {
+  position: relative;
+  z-index: 1;
+  display: block;
+  min-height: 20px;
+  margin: 3px 1px;
+  min-width: 0;
+  border: none;
+  border-radius: var(--r);
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 20px;
+  text-align: left;
+  overflow: hidden;
+}
+
+.tasks-app .tl .b .lab {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tasks-app .tl .b.cs {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  margin-left: 0;
+}
+
+.tasks-app .tl .b.ce {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  margin-right: 0;
+}
+
+.tasks-app .tl .b.do,
+.tasks-app .tl .b.do:hover {
+  background: var(--do);
+  color: var(--doink);
+}
+
+.tasks-app .tl .b.wt,
+.tasks-app .tl .b.wt:hover {
+  background: repeating-linear-gradient(135deg, var(--w1) 0 6px, var(--w2) 6px 12px);
+  color: var(--wink);
+}
+
+.tasks-app .tl .b.dt,
+.tasks-app .tl .b.dt:hover {
+  background: #fff;
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  line-height: 17px;
+  text-align: center;
+}
+
+.tasks-app .tl .b.dl,
+.tasks-app .tl .b.dl:hover {
+  background: var(--dl);
+  color: var(--doink);
+  font-weight: 700;
+  text-align: center;
+  padding: 0 2px;
+}
+
+/* A deadline label that does not fit is kept for measuring but hidden behind "due". */
+.tasks-app .tl .b.dl.short .lab {
+  position: absolute;
+  visibility: hidden;
+}
+
+.tasks-app .tl .b.done {
+  opacity: 0.45;
+}
+
+.tasks-app .tl .b.dragging {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.tasks-app .tl .grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.tasks-app .tl .grip.gl {
+  left: 0;
+}
+
+.tasks-app .tl .grip.gr {
+  right: 0;
+}
+
+.tasks-app .tl-legend {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--mute);
+}
+
+.tasks-app .tl-legend li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tasks-app .tl-legend .sw {
+  display: inline-block;
+  width: 18px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.tasks-app .tl-legend .sw.do {
+  background: var(--do);
+}
+
+.tasks-app .tl-legend .sw.wt {
+  background: repeating-linear-gradient(135deg, var(--w1) 0 4px, var(--w2) 4px 8px);
+  border: 1px solid var(--w1);
+}
+
+.tasks-app .tl-legend .sw.dl {
+  background: var(--dl);
+}
+
+.tasks-app .tl-legend .sw.dt {
+  background: #fff;
+  border: 1.5px solid var(--ink);
 }

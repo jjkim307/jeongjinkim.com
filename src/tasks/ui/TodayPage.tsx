@@ -7,6 +7,7 @@ import type { Day, Entry } from '../types';
 import type { Tasks } from '../useTasks';
 import { DatePicker } from './DatePicker';
 import { EntryForm } from './EntryForm';
+import { Timeline } from './Timeline';
 
 // The one form panel open at a time: a new entry, or an existing one (with its occurrence day if repeating).
 type Panel = { key: string; entry?: Entry; occurrenceDay?: Day } | null;
@@ -172,7 +173,7 @@ export function TodayPage({ tasks }: { tasks: Tasks }): JSX.Element {
         </section>
       </div>
 
-      <div data-slot="timeline" />
+      <Timeline tasks={tasks} onOpen={(entry, day) => edit(entry, day)} />
     </div>
   );
 }

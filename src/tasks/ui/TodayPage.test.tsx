@@ -122,7 +122,8 @@ describe('TodayPage', () => {
     for (const name of ['Follow up', 'Extend', 'Close']) expect(within(irb).getByRole('button', { name })).toBeTruthy();
     await click(within(irb).getByRole('button', { name: 'Close' }));
     expect((await store.load()).entries.find((e) => e.id === 'irb')!.closedOn).toBe(TODAY);
-    expect(screen.queryByText('Sample irb')).toBeNull();
+    // The closed item leaves the waiting column; the timeline still shows it as a done bar.
+    expect(within(document.querySelector('.two') as HTMLElement).queryByText('Sample irb')).toBeNull();
   });
 
   it('Follow up closes the waiting item and creates a to-do with the prefilled text', async () => {
@@ -172,8 +173,12 @@ describe('TodayPage', () => {
     expect(container.textContent).not.toContain('Paper Z');
   });
 
-  it('leaves the timeline slot for the next task', async () => {
+  it('shows the timeline, and clicking a bar opens the entry form', async () => {
     const { container } = await setup();
-    expect(container.querySelector('[data-slot="timeline"]')).not.toBeNull();
+    expect(container.querySelector('[data-slot="timeline"]')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Next two weeks' })).toBeTruthy();
+    await click(container.querySelector('.tl .b[data-entry="coauthor"]')!);
+    expect(container.querySelector('.panel')).not.toBeNull();
+    expect(screen.getByDisplayValue('Sample coauthor')).toBeTruthy();
   });
 });
