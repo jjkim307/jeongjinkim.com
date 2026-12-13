@@ -3,16 +3,39 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { closeWaiting, extendWaiting, followUp, tick, untick } from '../actions';
 import { addDays, formatShort } from '../dates';
 import { datesToday, hardDeadlines, todosToday, waitingNow, type HardItem, type TodoItem, type WaitingItem } from '../today';
-import type { Day, Entry } from '../types';
+import type { Day, Entry, Kind } from '../types';
 import type { Tasks } from '../useTasks';
 import { DatePicker } from './DatePicker';
 import { EntryForm } from './EntryForm';
+import type { AddMode } from './prefs';
 import { Timeline } from './Timeline';
 
 // The one form panel open at a time: a new entry, or an existing one (with its occurrence day if repeating).
 type Panel = { key: string; entry?: Entry; occurrenceDay?: Day } | null;
 // The one inline waiting action open at a time.
 type Pending = { id: string; kind: 'follow' | 'extend'; text: string } | null;
+// The side panel's add form: bumping n opens a fresh form that starts with the last project and kind.
+type AddSeed = { n: number; projectId: string | null; kind: Kind };
+
+const WIDE = '(min-width: 1000px)';
+
+function wideQuery(): MediaQueryList | null {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(WIDE) : null;
+}
+
+/** True while the window is at least 1000 px wide; false where matchMedia is missing. */
+function useWide(): boolean {
+  const [wide, setWide] = useState(() => wideQuery()?.matches ?? false);
+  useEffect(() => {
+    const mq = wideQuery();
+    if (!mq) return;
+    const update = () => setWide(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+  return wide;
+}
 
 function hardLabel(daysLeft: number): string {
   if (daysLeft === 0) return 'Today';
@@ -22,9 +45,13 @@ function hardLabel(daysLeft: number): string {
   return `${-daysLeft} days overdue`;
 }
 
-export function TodayPage({ tasks }: { tasks: Tasks }): JSX.Element {
+// Without addMode (as when rendered on its own) the page keeps the Add button.
+export function TodayPage({ tasks, addMode = 'button' }: { tasks: Tasks; addMode?: AddMode }): JSX.Element {
   const [panel, setPanel] = useState<Panel>(null);
   const [pending, setPending] = useState<Pending>(null);
+  const [seed, setSeed] = useState<AddSeed>({ n: 0, projectId: null, kind: 'todo' });
+  const wide = useWide();
+  const side = addMode === 'panel' && wide;
   const followRef = useRef<HTMLInputElement>(null);
   // Put the cursor in the Follow up text field when it opens.
   useEffect(() => {
@@ -140,12 +167,42 @@ export function TodayPage({ tasks }: { tasks: Tasks }): JSX.Element {
     );
   }
 
-  return (
-    <div data-page="today" class="today">
-      <div class="today-add">
-        <button type="button" class="add" onClick={() => setPanel({ key: 'new' })}>Add</button>
-      </div>
-      {panel && (
+  // Side panel: the add form, or the entry being edited until Save or Cancel.
+  function sidePanel() {
+    const editing = panel?.entry ? panel : null;
+    return (
+      <aside class="side" aria-labelledby="side-head">
+        <h2 id="side-head">{editing ? 'Edit task' : 'Add a task'}</h2>
+        {editing ? (
+          <EntryForm key={editing.key} snapshot={s!} today={today} entry={editing.entry}
+            occurrenceDay={editing.occurrenceDay}
+            onSubmit={(c) => {
+              setPanel(null);
+              void tasks.change(c);
+            }}
+            onCancel={() => setPanel(null)} />
+        ) : (
+          <EntryForm key={`new-${seed.n}`} snapshot={s!} today={today} focusText={seed.n > 0}
+            start={{ projectId: seed.projectId, kind: seed.kind }}
+            onSubmit={(c) => {
+              const added = c.entries?.[0];
+              setSeed({ n: seed.n + 1, projectId: added?.projectId ?? null, kind: added?.kind ?? 'todo' });
+              void tasks.change(c);
+            }}
+            onCancel={() => setSeed({ ...seed, n: seed.n + 1 })} />
+        )}
+      </aside>
+    );
+  }
+
+  const main = (
+    <>
+      {!side && (
+        <div class="today-add">
+          <button type="button" class="add" onClick={() => setPanel({ key: 'new' })}>Add</button>
+        </div>
+      )}
+      {!side && panel && (
         <div class="panel">
           <EntryForm key={panel.key} snapshot={s} today={today} entry={panel.entry} occurrenceDay={panel.occurrenceDay}
             onSubmit={(c) => {
@@ -184,6 +241,20 @@ export function TodayPage({ tasks }: { tasks: Tasks }): JSX.Element {
       </div>
 
       <Timeline tasks={tasks} onOpen={(entry, day) => edit(entry, day)} />
+    </>
+  );
+
+  if (!side) {
+    return (
+      <div data-page="today" class="today">
+        {main}
+      </div>
+    );
+  }
+  return (
+    <div data-page="today" class="today today-side">
+      <div class="today-main">{main}</div>
+      {sidePanel()}
     </div>
   );
 }

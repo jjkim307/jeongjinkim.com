@@ -3,6 +3,10 @@
 // and writes do nothing.
 
 const SCALE_KEY = 'tasks.textScale';
+const MODE_KEY = 'tasks.addMode';
+
+/** How new tasks are added on the Today page: a side panel that is always open, or the Add button. */
+export type AddMode = 'panel' | 'button';
 
 /** Text size steps, smallest to largest; 1 is the default. */
 export const TEXT_SCALES: readonly number[] = [0.9, 1, 1.15, 1.3];
@@ -31,4 +35,12 @@ export function readTextScale(): number {
 
 export function writeTextScale(scale: number): void {
   write(SCALE_KEY, String(scale));
+}
+
+export function readAddMode(): AddMode {
+  return read(MODE_KEY) === 'button' ? 'button' : 'panel';
+}
+
+export function writeAddMode(mode: AddMode): void {
+  write(MODE_KEY, mode);
 }

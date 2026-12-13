@@ -1,5 +1,5 @@
 import type { JSX } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { editThisAndLater, editThisOccurrence, newId, type Change } from '../actions';
 import { weekday } from '../dates';
 import type { Day, Entry, Kind, Snapshot } from '../types';
@@ -11,6 +11,10 @@ type Props = {
   today: Day;
   entry?: Entry;
   occurrenceDay?: Day;
+  // A new entry starts with this project and kind (the project only if it is still active).
+  start?: { projectId: string | null; kind: Kind };
+  // Put the cursor in the text field when the form opens.
+  focusText?: boolean;
   onSubmit(c: Change): void;
   onCancel(): void;
 };
@@ -21,18 +25,25 @@ const WEEKDAYS = [
   ['T', 'Thursday'], ['F', 'Friday'], ['S', 'Saturday'],
 ];
 
-function initialDraft(snapshot: Snapshot, today: Day, entry?: Entry, occurrenceDay?: Day): Draft {
+function initialDraft(snapshot: Snapshot, today: Day, entry?: Entry, occurrenceDay?: Day, start?: Props['start']): Draft {
   if (entry) {
     const d = draftFromEntry(entry);
     return entry.repeat && occurrenceDay ? { ...d, start: occurrenceDay } : d;
   }
-  const d = emptyDraft(today);
+  const d = emptyDraft(today, start?.kind);
   const active = snapshot.projects.filter((p) => !p.archived);
+  if (start?.projectId && active.some((p) => p.id === start.projectId)) return { ...d, projectId: start.projectId };
   return active.length === 1 ? { ...d, projectId: active[0].id } : d;
 }
 
-export function EntryForm({ snapshot, today, entry, occurrenceDay, onSubmit, onCancel }: Props): JSX.Element {
-  const [draft, setDraft] = useState<Draft>(() => initialDraft(snapshot, today, entry, occurrenceDay));
+export function EntryForm(
+  { snapshot, today, entry, occurrenceDay, start, focusText, onSubmit, onCancel }: Props,
+): JSX.Element {
+  const [draft, setDraft] = useState<Draft>(() => initialDraft(snapshot, today, entry, occurrenceDay, start));
+  const textRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (focusText) textRef.current?.focus();
+  }, []);
   const [error, setError] = useState<string | null>(null);
   const [askScope, setAskScope] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -116,7 +127,7 @@ export function EntryForm({ snapshot, today, entry, occurrenceDay, onSubmit, onC
 
         <label class="ef-field">
           <span>Text</span>
-          <input type="text" value={draft.text}
+          <input type="text" value={draft.text} ref={textRef}
             onInput={(e) => set({ text: (e.currentTarget as HTMLInputElement).value })} />
         </label>
 

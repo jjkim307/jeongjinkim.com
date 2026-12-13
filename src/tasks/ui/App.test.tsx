@@ -28,6 +28,141 @@ afterEach(() => {
   cleanup();
   window.location.hash = '';
   localStorage.clear();
+  // Remove any matchMedia stub so later tests see a narrow (jsdom) window.
+  delete (window as { matchMedia?: unknown }).matchMedia;
+});
+
+// Installs a matchMedia stub whose (min-width: 1000px) answer can be flipped later.
+function stubWidth(wide: boolean) {
+  const listeners = new Set<() => void>();
+  let isWide = wide;
+  window.matchMedia = ((query: string) => ({
+    media: query,
+    get matches() {
+      return query === '(min-width: 1000px)' ? isWide : false;
+    },
+    onchange: null,
+    addEventListener: (_: string, f: () => void) => listeners.add(f),
+    removeEventListener: (_: string, f: () => void) => listeners.delete(f),
+    addListener: (f: () => void) => listeners.add(f),
+    removeListener: (f: () => void) => listeners.delete(f),
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+  return async (next: boolean) => {
+    // Let the page's effects subscribe first, then report the new width.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    isWide = next;
+    act(() => listeners.forEach((f) => f()));
+  };
+}
+
+describe('add panel', () => {
+  async function renderApp() {
+    const store = memoryStore(demoSnapshot(TODAY));
+    const view = render(<App store={store} auth={demoAuth()} now={now} />);
+    await waitFor(() => expect(view.container.querySelector('[data-page="today"]')).not.toBeNull());
+    return { store, ...view };
+  }
+  const textField = () => screen.getByLabelText('Text') as HTMLInputElement;
+
+  it('on a wide window with default prefs shows the add form in a side panel and no Add button', async () => {
+    stubWidth(true);
+    await renderApp();
+    expect(screen.queryByRole('button', { name: 'Add' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Add a task' })).toBeTruthy();
+    expect(textField().value).toBe('');
+    expect(screen.getByRole('button', { name: 'Use Add button' })).toBeTruthy();
+  });
+
+  it('adding a task saves it, clears the text, keeps project and kind, and refocuses the text field', async () => {
+    stubWidth(true);
+    const { store } = await renderApp();
+    await act(async () => {
+      fireEvent.change(screen.getByRole('combobox', { name: 'Project' }), { target: { value: 'demo-p2' } });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Waiting' }));
+    });
+    fireEvent.input(textField(), { target: { value: 'Sample reply from Paper B coauthor' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    });
+    const saved = (await store.load()).entries.find((e) => e.text === 'Sample reply from Paper B coauthor');
+    expect(saved).toMatchObject({ projectId: 'demo-p2', kind: 'waiting', start: TODAY });
+    expect(screen.getByRole('heading', { name: 'Add a task' })).toBeTruthy();
+    expect(textField().value).toBe('');
+    expect(document.activeElement).toBe(textField());
+    expect((screen.getByRole('combobox', { name: 'Project' }) as HTMLSelectElement).value).toBe('demo-p2');
+    expect(screen.getByRole('button', { name: 'Waiting' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Edit: Sample reply from Paper B coauthor' })).toBeTruthy();
+  });
+
+  it('clicking an entry loads it for editing; Cancel returns to the add form', async () => {
+    stubWidth(true);
+    await renderApp();
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Edit: Review Manuscript 1' })[0]);
+    });
+    expect(screen.getByRole('heading', { name: 'Edit task' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Add a task' })).toBeNull();
+    expect(textField().value).toBe('Review Manuscript 1');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    });
+    expect(screen.getByRole('heading', { name: 'Add a task' })).toBeTruthy();
+    expect(textField().value).toBe('');
+  });
+
+  it('saving an edit returns the panel to the add form', async () => {
+    stubWidth(true);
+    const { store } = await renderApp();
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Edit: Review Manuscript 1' })[0]);
+    });
+    fireEvent.input(textField(), { target: { value: 'Review Manuscript 1, revised' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    });
+    expect((await store.load()).entries.find((e) => e.id === 'demo-e8')!.text).toBe('Review Manuscript 1, revised');
+    expect(screen.getByRole('heading', { name: 'Add a task' })).toBeTruthy();
+  });
+
+  it('switching to button mode shows the Add button and is stored; switching back restores the panel', async () => {
+    stubWidth(true);
+    await renderApp();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Use Add button' }));
+    });
+    expect(localStorage.getItem('tasks.addMode')).toBe('button');
+    expect(screen.getByRole('button', { name: 'Add' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Add a task' })).toBeNull();
+    expect(screen.queryByLabelText('Text')).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Use side panel' }));
+    });
+    expect(localStorage.getItem('tasks.addMode')).toBe('panel');
+    expect(screen.getByRole('heading', { name: 'Add a task' })).toBeTruthy();
+  });
+
+  it('restores button mode from storage', async () => {
+    stubWidth(true);
+    localStorage.setItem('tasks.addMode', 'button');
+    await renderApp();
+    expect(screen.getByRole('button', { name: 'Add' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Use side panel' })).toBeTruthy();
+  });
+
+  it('a narrow window uses the Add button even in panel mode, and follows width changes', async () => {
+    const setWide = stubWidth(false);
+    await renderApp();
+    expect(screen.getByRole('button', { name: 'Add' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Add a task' })).toBeNull();
+    await setWide(true);
+    expect(screen.queryByRole('button', { name: 'Add' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Add a task' })).toBeTruthy();
+  });
 });
 
 describe('text size', () => {

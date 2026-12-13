@@ -99,11 +99,22 @@
   color: var(--mute);
 }
 
+/* Top bar tools: add mode switch and text size, pushed right next to the date */
+.tasks-app .bar-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.tasks-app .addmode {
+  color: var(--mute);
+}
+
 /* Text size control: A- in a smaller font than A+ */
 .tasks-app .textsize {
   display: flex;
   gap: 2px;
-  margin-left: auto;
 }
 
 .tasks-app .textsize button {
@@ -630,6 +641,45 @@
   padding: 3px 8px;
   flex: 1;
   min-width: 160px;
+}
+
+/* Today with the side panel (1000 px and up): page on the left, add or edit form on the right */
+.tasks-app .today-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+
+.tasks-app .today-main {
+  min-width: 0;
+}
+
+.tasks-app .side {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 12px;
+}
+
+.tasks-app .today .side h2 {
+  margin-bottom: 10px;
+}
+
+.tasks-app .side .ef-grid {
+  grid-template-columns: 1fr;
+}
+
+.tasks-app .side .ef-checks {
+  padding-top: 0;
+}
+
+/* Keep the calendar pop-up inside the 320 px panel at the largest text size. */
+.tasks-app .side .dp-pop {
+  width: min(calc(230px * var(--scale)), 270px);
 }
 
 @media (max-width: 699px) {

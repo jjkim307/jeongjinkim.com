@@ -8,7 +8,7 @@ import type { Store } from '../store/store';
 import { supabaseStore } from '../store/supabase';
 import { useTasks, type Tasks } from '../useTasks';
 import Login from './Login';
-import { TEXT_SCALES, readTextScale, writeTextScale } from './prefs';
+import { TEXT_SCALES, readAddMode, readTextScale, writeAddMode, writeTextScale, type AddMode } from './prefs';
 import { ProjectsPage } from './ProjectsPage';
 import { TodayPage } from './TodayPage';
 
@@ -21,9 +21,9 @@ function tabFromHash(): Tab {
 }
 
 /** The one place that maps a tab to its page. */
-function Page({ tab, tasks }: { tab: Tab; tasks: Tasks }) {
+function Page({ tab, tasks, addMode }: { tab: Tab; tasks: Tasks; addMode: AddMode }) {
   if (tab === 'projects') return <ProjectsPage tasks={tasks} />;
-  return <TodayPage tasks={tasks} />;
+  return <TodayPage tasks={tasks} addMode={addMode} />;
 }
 
 export function ErrorBanner({ error, onDismiss }: { error: string | null; onDismiss: () => void }) {
@@ -57,9 +57,24 @@ function TextSize({ scale, onChange }: { scale: number; onChange: (scale: number
 
 type View = { scale: number; setScale: (scale: number) => void };
 
+/** Switches the Today page between the side panel and the Add button. */
+function AddModeToggle({ mode, onChange }: { mode: AddMode; onChange: (mode: AddMode) => void }) {
+  const label = mode === 'panel' ? 'Use Add button' : 'Use side panel';
+  return (
+    <button type="button" class="addmode" onClick={() => onChange(mode === 'panel' ? 'button' : 'panel')}>
+      {label}
+    </button>
+  );
+}
+
 function Shell({ store, auth, now, view }: { store: Store; auth: Auth; now?: () => Date; view: View }) {
   const tasks = useTasks(store, TIME_ZONE, now);
   const [tab, setTab] = useState<Tab>(tabFromHash);
+  const [addMode, setAddModeState] = useState<AddMode>(readAddMode);
+  const setAddMode = (mode: AddMode) => {
+    setAddModeState(mode);
+    writeAddMode(mode);
+  };
 
   useEffect(() => {
     const onHash = () => setTab(tabFromHash());
@@ -83,14 +98,17 @@ function Shell({ store, auth, now, view }: { store: Store; auth: Auth; now?: () 
             Projects
           </a>
         </nav>
-        <TextSize scale={view.scale} onChange={view.setScale} />
+        <span class="bar-tools">
+          {tab === 'today' && <AddModeToggle mode={addMode} onChange={setAddMode} />}
+          <TextSize scale={view.scale} onChange={view.setScale} />
+        </span>
         <span class="date">{formatLong(tasks.today)}</span>
         <button type="button" class="signout" onClick={() => void auth.signOut()}>
           Sign out
         </button>
       </header>
       <ErrorBanner error={tasks.error} onDismiss={tasks.dismissError} />
-      {tasks.snapshot ? <Page tab={tab} tasks={tasks} /> : !tasks.error && <p class="quiet">Loading</p>}
+      {tasks.snapshot ? <Page tab={tab} tasks={tasks} addMode={addMode} /> : !tasks.error && <p class="quiet">Loading</p>}
     </>
   );
 }

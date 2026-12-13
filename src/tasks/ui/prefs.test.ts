@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TEXT_SCALES, readTextScale, writeTextScale } from './prefs';
+import { TEXT_SCALES, readAddMode, readTextScale, writeAddMode, writeTextScale } from './prefs';
 
 beforeEach(() => {
   localStorage.clear();
@@ -46,5 +46,26 @@ describe('text size preference', () => {
     });
     expect(readTextScale()).toBe(1);
     expect(() => writeTextScale(0.9)).not.toThrow();
+    expect(readAddMode()).toBe('panel');
+    expect(() => writeAddMode('button')).not.toThrow();
+  });
+});
+
+describe('add mode preference', () => {
+  it('defaults to panel', () => {
+    expect(readAddMode()).toBe('panel');
+  });
+
+  it('writes under tasks.addMode and reads it back', () => {
+    writeAddMode('button');
+    expect(localStorage.getItem('tasks.addMode')).toBe('button');
+    expect(readAddMode()).toBe('button');
+    writeAddMode('panel');
+    expect(readAddMode()).toBe('panel');
+  });
+
+  it('treats an unknown stored value as panel', () => {
+    localStorage.setItem('tasks.addMode', 'sideways');
+    expect(readAddMode()).toBe('panel');
   });
 });
