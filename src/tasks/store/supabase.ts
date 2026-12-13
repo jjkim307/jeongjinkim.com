@@ -1,0 +1,131 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Area, Day, Entry, Kind, Occurrence, OccurrenceStatus, Project, Snapshot } from '../types';
+import type { Change } from '../actions';
+import type { Store } from './store';
+
+// Row shapes as written to the database. user_id and created_at are filled
+// by column defaults and ignored on read.
+export interface AreaRow { id: string; name: string; position: number }
+export interface ProjectRow { id: string; area_id: string; name: string; position: number; archived: boolean }
+export interface EntryRow {
+  id: string; project_id: string; kind: Kind; text: string; note: string | null;
+  start_day: Day; end_day: Day | null; day_time: string | null; hard: boolean;
+  closed_on: Day | null; repeat_weekdays: number[] | null; repeat_until: Day | null;
+}
+export interface OccurrenceRow { entry_id: string; day: Day; status: OccurrenceStatus }
+
+export function areaToRow(a: Area): AreaRow {
+  return { id: a.id, name: a.name, position: a.position };
+}
+export function rowToArea(r: AreaRow): Area {
+  return { id: r.id, name: r.name, position: r.position };
+}
+
+export function projectToRow(p: Project): ProjectRow {
+  return { id: p.id, area_id: p.areaId, name: p.name, position: p.position, archived: p.archived };
+}
+export function rowToProject(r: ProjectRow): Project {
+  return { id: r.id, areaId: r.area_id, name: r.name, position: r.position, archived: r.archived };
+}
+
+export function entryToRow(e: Entry): EntryRow {
+  return {
+    id: e.id,
+    project_id: e.projectId,
+    kind: e.kind,
+    text: e.text,
+    note: e.note,
+    start_day: e.start,
+    end_day: e.end,
+    day_time: e.time,
+    hard: e.hard,
+    closed_on: e.closedOn,
+    repeat_weekdays: e.repeat ? [...e.repeat.weekdays] : null,
+    repeat_until: e.repeat ? e.repeat.until : null,
+  };
+}
+export function rowToEntry(r: EntryRow): Entry {
+  return {
+    id: r.id,
+    projectId: r.project_id,
+    kind: r.kind,
+    text: r.text,
+    note: r.note,
+    start: r.start_day,
+    end: r.end_day,
+    // Postgres returns time as 'HH:MM:SS'.
+    time: r.day_time === null ? null : r.day_time.slice(0, 5),
+    hard: r.hard,
+    closedOn: r.closed_on,
+    repeat:
+      r.repeat_weekdays !== null && r.repeat_until !== null
+        ? { weekdays: [...r.repeat_weekdays], until: r.repeat_until }
+        : null,
+  };
+}
+
+export function occurrenceToRow(o: Occurrence): OccurrenceRow {
+  return { entry_id: o.entryId, day: o.day, status: o.status };
+}
+export function rowToOccurrence(r: OccurrenceRow): Occurrence {
+  return { entryId: r.entry_id, day: r.day, status: r.status };
+}
+
+type Result<T> = { data: T | null; error: { message: string } | null };
+
+async function run<T>(query: PromiseLike<Result<T>>): Promise<T | null> {
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+/** Store backed by Supabase tables; row-level security scopes every query to the signed-in owner. */
+export function supabaseStore(client: SupabaseClient): Store {
+  return {
+    async load(): Promise<Snapshot> {
+      const [areas, projects, entries, occurrences] = await Promise.all([
+        run<AreaRow[]>(client.from('areas').select('*').order('position')),
+        run<ProjectRow[]>(client.from('projects').select('*').order('position')),
+        run<EntryRow[]>(client.from('entries').select('*').order('start_day')),
+        run<OccurrenceRow[]>(client.from('occurrences').select('*')),
+      ]);
+      return {
+        areas: (areas ?? []).map(rowToArea),
+        projects: (projects ?? []).map(rowToProject),
+        entries: (entries ?? []).map(rowToEntry),
+        occurrences: (occurrences ?? []).map(rowToOccurrence),
+      };
+    },
+
+    async saveAreas(areas: Area[]): Promise<void> {
+      if (areas.length === 0) return;
+      await run(client.from('areas').upsert(areas.map(areaToRow)));
+    },
+
+    async saveProjects(projects: Project[]): Promise<void> {
+      if (projects.length === 0) return;
+      await run(client.from('projects').upsert(projects.map(projectToRow)));
+    },
+
+    // Same order as applyChange in actions.ts.
+    async apply(change: Change): Promise<void> {
+      const { deleteEntryIds, deleteOccurrences, entries, occurrences } = change;
+      if (deleteEntryIds?.length) {
+        // Occurrences of deleted entries go with them (on delete cascade).
+        await run(client.from('entries').delete().in('id', deleteEntryIds));
+      }
+      if (deleteOccurrences?.length) {
+        const filter = deleteOccurrences
+          .map((o) => `and(entry_id.eq.${o.entryId},day.eq.${o.day})`)
+          .join(',');
+        await run(client.from('occurrences').delete().or(filter));
+      }
+      if (entries?.length) {
+        await run(client.from('entries').upsert(entries.map(entryToRow)));
+      }
+      if (occurrences?.length) {
+        await run(client.from('occurrences').upsert(occurrences.map(occurrenceToRow)));
+      }
+    },
+  };
+}
