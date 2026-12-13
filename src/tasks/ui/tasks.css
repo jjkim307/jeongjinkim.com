@@ -273,3 +273,141 @@
   cursor: default;
   text-decoration: none;
 }
+
+/* Entry form: add or edit a to-do, waiting item, or date */
+.tasks-app .ef {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tasks-app .ef-kinds,
+.tasks-app .ef-days {
+  display: flex;
+  gap: 4px;
+}
+
+.tasks-app .ef-kind.on,
+.tasks-app .ef-day.on {
+  background: var(--soft);
+  border-color: var(--do);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tasks-app .ef-day {
+  width: 30px;
+  padding: 3px 0;
+}
+
+.tasks-app .ef-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 16px;
+  align-items: start;
+}
+
+.tasks-app .ef-wide {
+  grid-column: 1 / -1;
+}
+
+.tasks-app .ef-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tasks-app .ef-field > span {
+  color: var(--mute);
+}
+
+.tasks-app .ef input[type='text'],
+.tasks-app .ef input[type='time'],
+.tasks-app .ef select,
+.tasks-app .ef textarea {
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 5px 8px;
+  width: 100%;
+}
+
+.tasks-app .ef textarea {
+  resize: vertical;
+}
+
+.tasks-app .ef-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 22px;
+}
+
+.tasks-app .ef-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tasks-app .ef-repeat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.tasks-app .ef-error {
+  color: var(--hink);
+  background: var(--hbg);
+  border: 1px solid var(--hline);
+  border-radius: var(--r);
+  padding: 6px 10px;
+  margin: 0;
+}
+
+.tasks-app .ef-actions,
+.tasks-app .ef-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tasks-app .ef-primary {
+  background: var(--do);
+  border-color: var(--do);
+  color: var(--doink);
+}
+
+.tasks-app .ef-primary:hover {
+  background: var(--do);
+  opacity: 0.9;
+}
+
+.tasks-app .ef-delete {
+  margin-left: auto;
+  border-color: transparent;
+  color: var(--hink);
+}
+
+.tasks-app .ef-delete:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+.tasks-app .ef-danger {
+  border-color: var(--hline);
+  color: var(--hink);
+}
+
+@media (max-width: 699px) {
+  .tasks-app .ef-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tasks-app .ef-checks {
+    padding-top: 0;
+  }
+}
