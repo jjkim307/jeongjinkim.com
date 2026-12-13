@@ -1,3 +1,100 @@
-export default function App() {
-  return <div class="tasks-app">Tasks</div>;
+import { useEffect, useState } from 'preact/hooks';
+import './tasks.css';
+import { demoAuth, supabaseAuth, type Auth } from '../auth';
+import { getClient, isConfigured } from '../config';
+import { formatLong, todayIn } from '../dates';
+import { demoSnapshot, memoryStore } from '../store/memory';
+import type { Store } from '../store/store';
+import { supabaseStore } from '../store/supabase';
+import { useTasks, type Tasks } from '../useTasks';
+import Login from './Login';
+
+const TIME_ZONE = 'America/Chicago';
+
+type Tab = 'today' | 'projects';
+
+function tabFromHash(): Tab {
+  return window.location.hash === '#projects' ? 'projects' : 'today';
+}
+
+/** The one place that maps a tab to its page. Later tasks swap the placeholders for real pages. */
+function Page({ tab, tasks: _tasks }: { tab: Tab; tasks: Tasks }) {
+  if (tab === 'projects') return <div data-page="projects" />;
+  return <div data-page="today" />;
+}
+
+export function ErrorBanner({ error, onDismiss }: { error: string | null; onDismiss: () => void }) {
+  if (!error) return null;
+  return (
+    <div class="banner" role="alert">
+      <span>{error}</span>
+      <button type="button" onClick={onDismiss}>
+        Dismiss
+      </button>
+    </div>
+  );
+}
+
+function Shell({ store, auth, now }: { store: Store; auth: Auth; now?: () => Date }) {
+  const tasks = useTasks(store, TIME_ZONE, now);
+  const [tab, setTab] = useState<Tab>(tabFromHash);
+
+  useEffect(() => {
+    const onHash = () => setTab(tabFromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  return (
+    <>
+      <header class="bar">
+        <b class="title">Tasks</b>
+        <nav class="tabs">
+          <a href="#today" class={tab === 'today' ? 'tab on' : 'tab'} aria-current={tab === 'today' ? 'page' : undefined}>
+            Today
+          </a>
+          <a
+            href="#projects"
+            class={tab === 'projects' ? 'tab on' : 'tab'}
+            aria-current={tab === 'projects' ? 'page' : undefined}
+          >
+            Projects
+          </a>
+        </nav>
+        <span class="date">{formatLong(tasks.today)}</span>
+        <button type="button" class="signout" onClick={() => void auth.signOut()}>
+          Sign out
+        </button>
+      </header>
+      <ErrorBanner error={tasks.error} onDismiss={tasks.dismissError} />
+      {tasks.snapshot ? <Page tab={tab} tasks={tasks} /> : !tasks.error && <p class="quiet">Loading</p>}
+    </>
+  );
+}
+
+function Gate({ store, auth, now }: { store: Store; auth: Auth; now?: () => Date }) {
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  useEffect(() => auth.onChange(setSignedIn), [auth]);
+  if (signedIn === null) return <p class="quiet">Loading</p>;
+  if (!signedIn) return <Login auth={auth} />;
+  return <Shell store={store} auth={auth} now={now} />;
+}
+
+function pickDefaults(): { store: Store; auth: Auth } | null {
+  if (isConfigured) return { store: supabaseStore(getClient()!), auth: supabaseAuth(getClient()!) };
+  if (new URLSearchParams(window.location.search).has('demo')) {
+    return { store: memoryStore(demoSnapshot(todayIn(TIME_ZONE))), auth: demoAuth() };
+  }
+  return null;
+}
+
+export default function App(props: { store?: Store; auth?: Auth; now?: () => Date }) {
+  const [deps] = useState(() => (props.store && props.auth ? { store: props.store, auth: props.auth } : pickDefaults()));
+  return (
+    <div class="tasks-app">
+      <div class="wrap">
+        {deps ? <Gate store={deps.store} auth={deps.auth} now={props.now} /> : <p class="quiet">Tasks is not set up yet.</p>}
+      </div>
+    </div>
+  );
 }

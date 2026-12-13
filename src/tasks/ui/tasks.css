@@ -1,0 +1,167 @@
+/* Tasks app. Every selector is scoped under .tasks-app so the rest of the site is untouched. */
+
+.tasks-app {
+  --bg: #fff;
+  --ink: #1f2328;
+  --mute: #6b7280;
+  --line: #e3e5e8;
+  --soft: #eef2f7;
+  --do: #2f6fb0;
+  --doink: #fff;
+  --w1: #e6e8eb;
+  --w2: #f3f4f6;
+  --dl: #d55e00;
+  --hbg: #fdf4ec;
+  --hline: #f0c9a8;
+  --hink: #b34700;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --r: 5px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.45;
+  min-height: 100vh;
+}
+
+.tasks-app *,
+.tasks-app *::before,
+.tasks-app *::after {
+  box-sizing: border-box;
+}
+
+.tasks-app .wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 16px 20px;
+}
+
+.tasks-app button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 3px 10px;
+  cursor: pointer;
+}
+
+.tasks-app button:hover {
+  background: var(--soft);
+}
+
+.tasks-app .quiet {
+  color: var(--mute);
+}
+
+/* Top bar */
+.tasks-app .bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+.tasks-app .bar .title {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.tasks-app .tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.tasks-app .tab {
+  color: var(--mute);
+  text-decoration: none;
+  padding: 3px 8px;
+  border-radius: var(--r);
+}
+
+.tasks-app .tab:hover {
+  color: var(--ink);
+}
+
+.tasks-app .tab.on {
+  background: var(--soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tasks-app .date {
+  margin-left: auto;
+  color: var(--mute);
+}
+
+.tasks-app .signout {
+  color: var(--mute);
+}
+
+/* Error banner */
+.tasks-app .banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--hline);
+  background: var(--hbg);
+  color: var(--hink);
+  border-radius: var(--r);
+  padding: 8px 10px;
+  margin-bottom: 14px;
+}
+
+.tasks-app .banner button {
+  margin-left: auto;
+  border-color: var(--hline);
+  color: var(--hink);
+}
+
+/* Sign-in form */
+.tasks-app .login {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 320px;
+  margin: 60px auto 0;
+}
+
+.tasks-app .login h1 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+.tasks-app .login label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--mute);
+}
+
+.tasks-app .login input {
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 6px 8px;
+}
+
+.tasks-app .login button {
+  background: var(--do);
+  border-color: var(--do);
+  color: var(--doink);
+  padding: 6px 10px;
+}
+
+.tasks-app .login button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.tasks-app .login-error {
+  color: var(--hink);
+  margin: 0;
+}
