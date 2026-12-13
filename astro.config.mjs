@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 
 import sitemap from '@astrojs/sitemap';
+import preact from '@astrojs/preact';
 
 export default defineConfig({
   site: 'https://jeongjinkim.com',
@@ -10,5 +11,5 @@ export default defineConfig({
     '/contact': '/',
   },
 
-  integrations: [sitemap()],
+  integrations: [preact(), sitemap({ filter: (page) => !page.includes('/tasks') })],
 });
