@@ -30,7 +30,9 @@ export function dragResult(entry: Entry, edge: Edge, deltaDays: number, today: D
     return next < entry.start ? null : { ...entry, end: next };
   }
   const next = addDays(entry.start, deltaDays);
-  return next > end ? null : { ...entry, start: next };
+  // Without an end the start may go to any day.
+  if (entry.end !== null && next > entry.end) return null;
+  return { ...entry, start: next };
 }
 
 function coarsePointer(): boolean {
@@ -51,7 +53,9 @@ function barTitle(entry: Entry, bar: Bar, day: Day): string {
 
 export function Timeline({ tasks, onOpen }: Props): JSX.Element {
   const today = tasks.today;
-  const [from, setFrom] = useState<Day>(today);
+  // The window is held as days from today, so it follows when today changes.
+  const [offset, setOffset] = useState(0);
+  const from = addDays(today, offset);
   const [days, setDays] = useState(14);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [touch] = useState(coarsePointer);
@@ -89,7 +93,7 @@ export function Timeline({ tasks, onOpen }: Props): JSX.Element {
   const entries = new Map(s.entries.map((e) => [e.id, e]));
   const cols = rangeDays(from, days);
   const last = cols[cols.length - 1];
-  const isDefault = from === today && days === 14;
+  const isDefault = offset === 0 && days === 14;
   const canDrag = !touch && days !== 126;
   const shortSet = new Set(short.split(' '));
 
@@ -104,9 +108,9 @@ export function Timeline({ tasks, onOpen }: Props): JSX.Element {
           </button>
         ))}
         <span class="tl-sep" />
-        <button type="button" onClick={() => setFrom(addDays(from, -days / 2))}>Earlier</button>
-        <button type="button" onClick={() => setFrom(today)}>Today</button>
-        <button type="button" onClick={() => setFrom(addDays(from, days / 2))}>Later</button>
+        <button type="button" onClick={() => setOffset(offset - days / 2)}>Earlier</button>
+        <button type="button" onClick={() => setOffset(0)}>Today</button>
+        <button type="button" onClick={() => setOffset(offset + days / 2)}>Later</button>
       </div>
     </div>
   );
@@ -129,6 +133,7 @@ export function Timeline({ tasks, onOpen }: Props): JSX.Element {
   function startDrag(e: PointerEvent, key: string, entry: Entry, edge: Edge) {
     e.preventDefault();
     e.stopPropagation();
+    justDragged.current = false;
     const grid = gridRef.current!;
     const colWidth = (grid.getBoundingClientRect().width - NAME_COL) / days;
     const d: Drag = { key, entry, edge, x: e.clientX, colWidth, delta: 0 };
@@ -153,9 +158,21 @@ export function Timeline({ tasks, onOpen }: Props): JSX.Element {
     if (!d) return;
     dragRef.current = null;
     setDrag(null);
-    justDragged.current = true;
+    if (d.delta !== 0) {
+      // Swallow only the click that ends this drag.
+      justDragged.current = true;
+      setTimeout(() => {
+        justDragged.current = false;
+      }, 0);
+    }
     const updated = dragResult(d.entry, d.edge, d.delta, today);
     if (updated) void tasks.change({ entries: [updated] });
+  }
+
+  // A cancelled pointer discards the drag without saving.
+  function cancelDrag() {
+    dragRef.current = null;
+    setDrag(null);
   }
 
   // Column and span shown for a bar, following a drag in progress.
@@ -221,11 +238,11 @@ export function Timeline({ tasks, onOpen }: Props): JSX.Element {
           {!hideText && due && <span class="due">due</span>}
           {startHandle && (
             <span class="grip gl" onPointerDown={(e) => startDrag(e, key, entry, 'start')}
-              onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} />
+              onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={cancelDrag} />
           )}
           {endHandle && (
             <span class="grip gr" onPointerDown={(e) => startDrag(e, key, entry, 'end')}
-              onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} />
+              onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={cancelDrag} />
           )}
         </button>,
       );

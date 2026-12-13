@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sampleSnapshot } from '../fixtures';
 import { timelineRows } from '../timeline';
 import type { Entry, Snapshot } from '../types';
@@ -92,6 +92,15 @@ describe('Timeline', () => {
     expect(headerCells()[0].textContent).toBe('S 13');
   });
 
+  it('follows today when the day changes', () => {
+    const tasks = fakeTasks();
+    const { rerender } = render(<Timeline tasks={tasks} onOpen={vi.fn()} />);
+    expect(headerCells()[0].textContent).toBe('S 13');
+    rerender(<Timeline tasks={{ ...tasks, today: '2026-12-14' }} onOpen={vi.fn()} />);
+    expect(screen.getByRole('heading', { name: 'Next two weeks' })).toBeTruthy();
+    expect(headerCells()[0].textContent).toBe('M 14');
+  });
+
   it('shows a note instead of a grid when there are no projects', () => {
     const s = sampleSnapshot();
     s.projects = [];
@@ -99,6 +108,67 @@ describe('Timeline', () => {
     setup(s);
     expect(screen.getByText('No projects yet. Add one on the Projects tab.')).toBeTruthy();
     expect(document.querySelector('.tl')).toBeNull();
+  });
+});
+
+describe('Timeline dragging', () => {
+  // 14 columns of 20px after the 150px name column.
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      { width: 150 + 14 * 20, height: 0, top: 0, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) } as DOMRect,
+    );
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // 'reviews' runs 12/14 to 12/18, so its start grip is in the window.
+  const reviewsBar = () => bars('reviews').find((b) => b.classList.contains('do'))!;
+  const startGrip = () => reviewsBar().querySelector('.grip.gl')!;
+
+  it('a real drag saves once', async () => {
+    const { tasks } = setup();
+    await act(async () => {
+      fireEvent.pointerDown(startGrip(), { clientX: 100, pointerId: 1 });
+    });
+    await act(async () => {
+      fireEvent.pointerMove(startGrip(), { clientX: 60, pointerId: 1 });
+    });
+    await act(async () => {
+      fireEvent.pointerUp(startGrip(), { clientX: 60, pointerId: 1 });
+    });
+    expect(tasks.change).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(tasks.change).mock.calls[0][0].entries![0]).toMatchObject({ id: 'reviews', start: '2026-12-12' });
+  });
+
+  it('a cancelled drag saves nothing and the next click still opens the entry', async () => {
+    const { tasks, onOpen } = setup();
+    await act(async () => {
+      fireEvent.pointerDown(startGrip(), { clientX: 100, pointerId: 1 });
+    });
+    await act(async () => {
+      fireEvent.pointerMove(startGrip(), { clientX: 140, pointerId: 1 });
+    });
+    await act(async () => {
+      fireEvent.pointerCancel(startGrip(), { pointerId: 1 });
+    });
+    expect(tasks.change).not.toHaveBeenCalled();
+    expect(reviewsBar().classList.contains('dragging')).toBe(false);
+    await click(reviewsBar());
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('a press on a grip that moves no day does not swallow the next click', async () => {
+    const { tasks, onOpen } = setup();
+    await act(async () => {
+      fireEvent.pointerDown(startGrip(), { clientX: 100, pointerId: 1 });
+    });
+    await act(async () => {
+      fireEvent.pointerUp(startGrip(), { clientX: 102, pointerId: 1 });
+    });
+    await click(reviewsBar());
+    expect(tasks.change).not.toHaveBeenCalled();
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -114,6 +184,16 @@ describe('dragResult', () => {
   it('moves the start, and ignores a start dragged past the end', () => {
     expect(dragResult(base, 'start', -3, TODAY)).toEqual({ ...base, start: '2026-12-07' });
     expect(dragResult(base, 'start', 6, TODAY)).toBeNull();
+  });
+
+  it('moves the start of an entry with no end to any day', () => {
+    const open: Entry = { ...base, end: null };
+    // An open to-do dragged forward past today.
+    expect(dragResult(open, 'start', 6, TODAY)).toEqual({ ...open, start: '2026-12-16' });
+    // A future-dated waiting item with no end.
+    const future: Entry = { ...base, kind: 'waiting', start: '2026-12-20', end: null };
+    expect(dragResult(future, 'start', -2, TODAY)).toEqual({ ...future, start: '2026-12-18' });
+    expect(dragResult(future, 'start', 3, TODAY)).toEqual({ ...future, start: '2026-12-23' });
   });
 
   it('sets the end of an open-ended waiting item from today', () => {
