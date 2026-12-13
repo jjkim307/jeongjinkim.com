@@ -10,7 +10,7 @@ type Edge = 'start' | 'end';
 type Drag = { key: string; entry: Entry; edge: Edge; x: number; colWidth: number; delta: number };
 
 const SPANS: [string, number][] = [['2 weeks', 14], ['6 weeks', 42], ['Semester', 126]];
-// Narrowest a day column may get before the grid scrolls sideways.
+// Narrowest a day column may get before the grid scrolls sideways, at the default text size.
 const MIN_COL: Record<number, number> = { 14: 24, 42: 12, 126: 6 };
 const NAME_COL = 150;
 const LETTERS = 'SMTWTFS';
@@ -261,7 +261,7 @@ export function Timeline({ tasks, onOpen }: Props): JSX.Element {
       {head}
       <div class="tl-scroll">
         <div ref={gridRef} class={days === 126 ? 'tl semester' : 'tl'}
-          style={`grid-template-columns: ${NAME_COL}px repeat(${days}, minmax(${minCol}px, 1fr)); min-width: ${NAME_COL + days * minCol}px`}>
+          style={`grid-template-columns: ${NAME_COL}px repeat(${days}, minmax(calc(${minCol}px * var(--scale, 1)), 1fr)); min-width: calc(${NAME_COL}px + ${days * minCol}px * var(--scale, 1))`}>
           <div class="corner" style="grid-column: 1; grid-row: 1" />
           {cols.map((d, i) => {
             const weekend = weekday(d) === 0 || weekday(d) === 6;

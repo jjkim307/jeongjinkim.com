@@ -8,6 +8,7 @@ import type { Store } from '../store/store';
 import { supabaseStore } from '../store/supabase';
 import { useTasks, type Tasks } from '../useTasks';
 import Login from './Login';
+import { TEXT_SCALES, readTextScale, writeTextScale } from './prefs';
 import { ProjectsPage } from './ProjectsPage';
 import { TodayPage } from './TodayPage';
 
@@ -37,7 +38,26 @@ export function ErrorBanner({ error, onDismiss }: { error: string | null; onDism
   );
 }
 
-function Shell({ store, auth, now }: { store: Store; auth: Auth; now?: () => Date }) {
+/** Text size: one step smaller or larger, each end disabling its button. */
+function TextSize({ scale, onChange }: { scale: number; onChange: (scale: number) => void }) {
+  const i = TEXT_SCALES.indexOf(scale);
+  return (
+    <span class="textsize">
+      <button type="button" class="ts-down" aria-label="Smaller text" disabled={i <= 0}
+        onClick={() => onChange(TEXT_SCALES[i - 1])}>
+        A-
+      </button>
+      <button type="button" class="ts-up" aria-label="Larger text" disabled={i >= TEXT_SCALES.length - 1}
+        onClick={() => onChange(TEXT_SCALES[i + 1])}>
+        A+
+      </button>
+    </span>
+  );
+}
+
+type View = { scale: number; setScale: (scale: number) => void };
+
+function Shell({ store, auth, now, view }: { store: Store; auth: Auth; now?: () => Date; view: View }) {
   const tasks = useTasks(store, TIME_ZONE, now);
   const [tab, setTab] = useState<Tab>(tabFromHash);
 
@@ -63,6 +83,7 @@ function Shell({ store, auth, now }: { store: Store; auth: Auth; now?: () => Dat
             Projects
           </a>
         </nav>
+        <TextSize scale={view.scale} onChange={view.setScale} />
         <span class="date">{formatLong(tasks.today)}</span>
         <button type="button" class="signout" onClick={() => void auth.signOut()}>
           Sign out
@@ -74,12 +95,12 @@ function Shell({ store, auth, now }: { store: Store; auth: Auth; now?: () => Dat
   );
 }
 
-function Gate({ store, auth, now }: { store: Store; auth: Auth; now?: () => Date }) {
+function Gate({ store, auth, now, view }: { store: Store; auth: Auth; now?: () => Date; view: View }) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   useEffect(() => auth.onChange(setSignedIn), [auth]);
   if (signedIn === null) return <p class="quiet">Loading</p>;
   if (!signedIn) return <Login auth={auth} />;
-  return <Shell store={store} auth={auth} now={now} />;
+  return <Shell store={store} auth={auth} now={now} view={view} />;
 }
 
 function pickDefaults(): { store: Store; auth: Auth } | null {
@@ -92,10 +113,20 @@ function pickDefaults(): { store: Store; auth: Auth } | null {
 
 export default function App(props: { store?: Store; auth?: Auth; now?: () => Date }) {
   const [deps] = useState(() => (props.store && props.auth ? { store: props.store, auth: props.auth } : pickDefaults()));
+  const [scale, setScaleState] = useState(readTextScale);
+  const setScale = (next: number) => {
+    setScaleState(next);
+    writeTextScale(next);
+  };
+  const view: View = { scale, setScale };
   return (
-    <div class="tasks-app">
+    <div class="tasks-app" style={{ '--scale': String(scale) }}>
       <div class="wrap">
-        {deps ? <Gate store={deps.store} auth={deps.auth} now={props.now} /> : <p class="quiet">Tasks is not set up yet.</p>}
+        {deps ? (
+          <Gate store={deps.store} auth={deps.auth} now={props.now} view={view} />
+        ) : (
+          <p class="quiet">Tasks is not set up yet.</p>
+        )}
       </div>
     </div>
   );

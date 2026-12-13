@@ -27,6 +27,59 @@ function signedOutAuth(): Auth {
 afterEach(() => {
   cleanup();
   window.location.hash = '';
+  localStorage.clear();
+});
+
+describe('text size', () => {
+  async function renderApp() {
+    const store = memoryStore(demoSnapshot(TODAY));
+    const view = render(<App store={store} auth={demoAuth()} now={now} />);
+    await waitFor(() => expect(view.container.querySelector('[data-page="today"]')).not.toBeNull());
+    return view;
+  }
+  const scaleOf = (c: Element) => (c.querySelector('.tasks-app') as HTMLElement).style.getPropertyValue('--scale');
+  const smaller = () => screen.getByRole('button', { name: 'Smaller text' }) as HTMLButtonElement;
+  const larger = () => screen.getByRole('button', { name: 'Larger text' }) as HTMLButtonElement;
+
+  it('starts at the default step with A- and A+ in the top bar, left of the date', async () => {
+    const { container } = await renderApp();
+    expect(scaleOf(container)).toBe('1');
+    expect(smaller().textContent).toBe('A-');
+    expect(larger().textContent).toBe('A+');
+    const date = screen.getByText('Tuesday, December 15');
+    expect(larger().compareDocumentPosition(date) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(larger().closest('.bar')).toBe(date.closest('.bar'));
+  });
+
+  it('each button moves one step and stores it; the ends disable their button', async () => {
+    const { container } = await renderApp();
+    fireEvent.click(larger());
+    expect(scaleOf(container)).toBe('1.15');
+    expect(localStorage.getItem('tasks.textScale')).toBe('1.15');
+    fireEvent.click(larger());
+    expect(scaleOf(container)).toBe('1.3');
+    expect(larger().disabled).toBe(true);
+    fireEvent.click(smaller());
+    fireEvent.click(smaller());
+    fireEvent.click(smaller());
+    expect(scaleOf(container)).toBe('0.9');
+    expect(localStorage.getItem('tasks.textScale')).toBe('0.9');
+    expect(smaller().disabled).toBe(true);
+    expect(larger().disabled).toBe(false);
+  });
+
+  it('restores the stored step on load', async () => {
+    localStorage.setItem('tasks.textScale', '1.3');
+    const { container } = await renderApp();
+    expect(scaleOf(container)).toBe('1.3');
+    expect(larger().disabled).toBe(true);
+  });
+
+  it('an invalid stored step gives the default', async () => {
+    localStorage.setItem('tasks.textScale', '7');
+    const { container } = await renderApp();
+    expect(scaleOf(container)).toBe('1');
+  });
 });
 
 describe('App', () => {
