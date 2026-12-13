@@ -1,6 +1,7 @@
 import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { editThisAndLater, editThisOccurrence, newId, type Change } from '../actions';
+import { weekday } from '../dates';
 import type { Day, Entry, Kind, Snapshot } from '../types';
 import { DatePicker } from './DatePicker';
 import { draftFromEntry, draftToEntry, emptyDraft, validateDraft, type Draft } from './entryDraft';
@@ -45,6 +46,11 @@ export function EntryForm({ snapshot, today, entry, occurrenceDay, onSubmit, onC
     else set({ kind });
   }
 
+  function setRepeats(repeats: boolean) {
+    if (repeats && draft.weekdays.length === 0) set({ repeats, weekdays: [weekday(draft.start)] });
+    else set({ repeats });
+  }
+
   function toggleWeekday(n: number) {
     set({ weekdays: draft.weekdays.includes(n) ? draft.weekdays.filter((w) => w !== n) : [...draft.weekdays, n] });
   }
@@ -59,15 +65,16 @@ export function EntryForm({ snapshot, today, entry, occurrenceDay, onSubmit, onC
     } else if (series && occurrenceDay) {
       setAskScope(true);
     } else {
-      onSubmit({ entries: [draftToEntry(draft, entry.id, entry.closedOn)] });
+      // A repeating entry never has a finish date.
+      onSubmit({ entries: [draftToEntry(draft, entry.id, draft.repeats ? null : entry.closedOn)] });
     }
   }
 
   function saveScope(later: boolean) {
     const edited = draftToEntry(draft, series!.id, null);
     onSubmit(later
-      ? editThisAndLater(series!, occurrenceDay!, edited)
-      : editThisOccurrence(series!, occurrenceDay!, edited));
+      ? editThisAndLater(series!, occurrenceDay!, edited, snapshot.occurrences)
+      : editThisOccurrence(series!, occurrenceDay!, edited, snapshot.occurrences));
   }
 
   const areas = [...snapshot.areas].sort((a, b) => a.position - b.position);
@@ -144,7 +151,7 @@ export function EntryForm({ snapshot, today, entry, occurrenceDay, onSubmit, onC
             </label>
             <label class="ef-check">
               <input type="checkbox" checked={draft.repeats}
-                onChange={(e) => set({ repeats: (e.currentTarget as HTMLInputElement).checked })} />
+                onChange={(e) => setRepeats((e.currentTarget as HTMLInputElement).checked)} />
               Repeats weekly
             </label>
           </div>

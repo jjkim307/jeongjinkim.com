@@ -71,23 +71,33 @@ export function closeWaiting(waiting: Entry, today: Day): Change {
   return { entries: [{ ...waiting, closedOn: today }] };
 }
 
-export function editThisOccurrence(series: Entry, day: Day, edited: Entry): Change {
+// occs: the occurrence rows known so far; a day already done stays done.
+export function editThisOccurrence(series: Entry, day: Day, edited: Entry, occs: Occurrence[]): Change {
+  const wasDone = occs.some((o) => o.entryId === series.id && o.day === day && o.status === 'done');
   return {
-    entries: [{ ...edited, id: newId(), repeat: null, closedOn: null }],
+    entries: [{ ...edited, id: newId(), repeat: null, closedOn: wasDone ? day : null }],
     occurrences: [{ entryId: series.id, day, status: 'replaced' }],
   };
 }
 
-export function editThisAndLater(series: Entry, day: Day, edited: Entry): Change {
+// Rows of the old series on or after the split day move to the new series.
+export function editThisAndLater(series: Entry, day: Day, edited: Entry, occs: Occurrence[]): Change {
   if (day === series.start) return { entries: [{ ...edited, id: series.id }] };
   const old: Entry = { ...series, repeat: { ...series.repeat!, until: addDays(day, -1) } };
   const next: Entry = {
     ...edited,
     id: newId(),
     start: day,
+    closedOn: null,
     repeat: edited.repeat ? { ...edited.repeat, weekdays: [...edited.repeat.weekdays] } : null,
   };
-  return { entries: [old, next] };
+  const moved = occs.filter((o) => o.entryId === series.id && o.day >= day);
+  const change: Change = { entries: [old, next] };
+  if (moved.length > 0) {
+    change.deleteOccurrences = moved.map((o) => ({ entryId: o.entryId, day: o.day }));
+    change.occurrences = moved.map((o) => ({ ...o, entryId: next.id }));
+  }
+  return change;
 }
 
 function occKey(entryId: string, day: Day): string {

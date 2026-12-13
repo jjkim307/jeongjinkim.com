@@ -159,31 +159,66 @@ describe('closeWaiting', () => {
 
 describe('editThisAndLater', () => {
   it('ends the old series the day before and starts a new one', () => {
-    const later = editThisAndLater(series, '2026-12-15', { ...series, text: 'New text' });
+    const later = editThisAndLater(series, '2026-12-15', { ...series, text: 'New text' }, occs);
     expect(later.entries!.find(e => e.id === series.id)!.repeat!.until).toBe('2026-12-14');
     expect(later.entries!.find(e => e.id !== series.id)).toMatchObject({ start: '2026-12-15', text: 'New text' });
   });
 
   it('keeps the old series text and the edited repeat rule', () => {
     const rule = { weekdays: [4], until: '2027-03-01' };
-    const later = editThisAndLater(series, '2026-12-15', { ...series, text: 'New text', repeat: rule });
+    const later = editThisAndLater(series, '2026-12-15', { ...series, text: 'New text', repeat: rule }, occs);
     expect(later.entries!.find(e => e.id === series.id)!.text).toBe('Course 101 prep');
     expect(later.entries!.find(e => e.id !== series.id)!.repeat).toEqual(rule);
   });
 
   it('edits in place when the day is the series start', () => {
     const edited = { ...series, text: 'New text' };
-    expect(editThisAndLater(series, '2026-12-01', edited)).toEqual({ entries: [edited] });
+    expect(editThisAndLater(series, '2026-12-01', edited, occs)).toEqual({ entries: [edited] });
+  });
+
+  it('moves the old series rows on or after the split day to the new series', () => {
+    const rows: Occurrence[] = [
+      { entryId: 's', day: '2026-12-08', status: 'missed' },
+      { entryId: 's', day: '2026-12-15', status: 'done' },
+      { entryId: 's', day: '2026-12-22', status: 'replaced' },
+      { entryId: 'other', day: '2026-12-22', status: 'done' },
+      ...occs,
+    ];
+    const later = editThisAndLater(series, '2026-12-15', { ...series, text: 'New text' }, rows);
+    const newId = later.entries!.find((e) => e.id !== series.id)!.id;
+    expect(later.deleteOccurrences).toEqual([
+      { entryId: 's', day: '2026-12-15' },
+      { entryId: 's', day: '2026-12-22' },
+    ]);
+    expect(later.occurrences).toEqual([
+      { entryId: newId, day: '2026-12-15', status: 'done' },
+      { entryId: newId, day: '2026-12-22', status: 'replaced' },
+    ]);
+    const s1 = applyChange({ areas: [], projects: [], entries: [series], occurrences: rows }, later);
+    expect(s1.occurrences.filter((o) => o.entryId === 's').map((o) => o.day).sort()).toEqual(['2026-12-01', '2026-12-08']);
+  });
+
+  it('opens the new series even if the edited entry carried a finish date', () => {
+    const later = editThisAndLater(series, '2026-12-15', { ...series, closedOn: '2026-12-10' }, occs);
+    expect(later.entries!.find((e) => e.id !== series.id)!.closedOn).toBeNull();
   });
 });
 
 describe('editThisOccurrence', () => {
   it('marks the day replaced and adds a standalone entry', () => {
-    const one = editThisOccurrence(series, '2026-12-15', { ...series, text: 'Moved', start: '2026-12-17' });
+    const one = editThisOccurrence(series, '2026-12-15', { ...series, text: 'Moved', start: '2026-12-17' }, occs);
     expect(one.occurrences).toEqual([{ entryId: series.id, day: '2026-12-15', status: 'replaced' }]);
     expect(one.entries![0]).toMatchObject({ repeat: null, start: '2026-12-17', text: 'Moved' });
     expect(one.entries![0].id).not.toBe(series.id);
     expect(one.entries![0].closedOn).toBeNull();
+  });
+
+  it('closes the standalone entry on that day when the day was already done', () => {
+    const rows: Occurrence[] = [...occs, { entryId: 's', day: '2026-12-15', status: 'done' }];
+    const one = editThisOccurrence(series, '2026-12-15', { ...series, text: 'Moved' }, rows);
+    expect(one.entries![0].closedOn).toBe('2026-12-15');
+    const missed: Occurrence[] = [{ entryId: 's', day: '2026-12-15', status: 'missed' }];
+    expect(editThisOccurrence(series, '2026-12-15', series, missed).entries![0].closedOn).toBeNull();
   });
 });
 

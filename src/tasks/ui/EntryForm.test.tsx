@@ -248,6 +248,37 @@ describe('EntryForm', () => {
     expect(change.entries![0]).toMatchObject({ start: '2026-12-15', repeat: null, closedOn: null });
   });
 
+  it('"This one" on a day already done keeps the one-off entry done on that day', () => {
+    const snap = seriesSnapshot();
+    const series = snap.entries[0];
+    const { onSubmit } = renderForm({ snapshot: snap, today: '2026-12-16', entry: series, occurrenceDay: '2026-12-01' });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(screen.getByRole('button', { name: 'This one' }));
+    expect(onSubmit.mock.calls[0][0].entries![0]).toMatchObject({ start: '2026-12-01', closedOn: '2026-12-01' });
+  });
+
+  it('saves a repeating entry with no finish date', () => {
+    const snap = seriesSnapshot();
+    const series = { ...snap.entries[0], closedOn: '2026-12-10' };
+    const { onSubmit } = renderForm({ snapshot: snap, today: '2026-12-16', entry: series });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).toHaveBeenCalledWith({ entries: [{ ...series, closedOn: null }] });
+  });
+
+  it('turning on Repeats weekly preselects the start date weekday when none is chosen', () => {
+    renderForm();
+    fireEvent.click(screen.getByLabelText('Repeats weekly'));
+    // 2026-12-13 is a Sunday.
+    expect(screen.getByRole('button', { name: 'Sunday' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Monday' }).getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Sunday' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Wednesday' }));
+    fireEvent.click(screen.getByLabelText('Repeats weekly'));
+    fireEvent.click(screen.getByLabelText('Repeats weekly'));
+    expect(screen.getByRole('button', { name: 'Sunday' }).getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('button', { name: 'Wednesday' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('saves the whole series when no occurrence day is given', () => {
     const snap = seriesSnapshot();
     const series = snap.entries[0];
