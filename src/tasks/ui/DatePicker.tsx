@@ -19,6 +19,8 @@ type Props = {
   min?: Day;
   allowClear?: boolean;
   today: Day;
+  defaultOpen?: boolean; // start with the calendar open
+  onClose?(): void; // the calendar closed without a day chosen
 };
 
 function yearMonth(day: Day): [number, number] {
@@ -26,8 +28,16 @@ function yearMonth(day: Day): [number, number] {
   return [y, m];
 }
 
-export function DatePicker({ value, onChange, label, min, allowClear, today }: Props): JSX.Element {
-  const [open, setOpen] = useState(false);
+export function DatePicker({ value, onChange, label, min, allowClear, today, defaultOpen, onClose }: Props): JSX.Element {
+  const [open, setOpen] = useState(defaultOpen ?? false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  // Close without choosing a day.
+  function dismiss() {
+    setOpen(false);
+    onCloseRef.current?.();
+  }
   const [[year, month], setView] = useState<[number, number]>(() => yearMonth(value ?? today));
   const wrapRef = useRef<HTMLDivElement>(null);
 
@@ -35,10 +45,10 @@ export function DatePicker({ value, onChange, label, min, allowClear, today }: P
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) dismiss();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') dismiss();
     };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
@@ -51,8 +61,9 @@ export function DatePicker({ value, onChange, label, min, allowClear, today }: P
   const shown = value ? formatShort(value) : 'No date';
 
   function toggle() {
-    if (!open) setView(yearMonth(value ?? today));
-    setOpen(!open);
+    if (open) return dismiss();
+    setView(yearMonth(value ?? today));
+    setOpen(true);
   }
 
   function pick(day: Day | null) {

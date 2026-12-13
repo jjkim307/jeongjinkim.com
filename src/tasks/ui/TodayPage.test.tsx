@@ -1,4 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { sampleSnapshot, seriesSnapshot } from '../fixtures';
 import { memoryStore } from '../store/memory';
@@ -142,12 +144,39 @@ describe('TodayPage', () => {
   it('Extend picks a new expected end from tomorrow on', async () => {
     const { store } = await setup();
     await click(within(line('Sample irb')).getByRole('button', { name: 'Extend' }));
-    await click(screen.getByRole('button', { name: 'Extend to: No date' }));
+    // One click on Extend opens the calendar.
+    expect(screen.getByRole('dialog', { name: 'Extend to' })).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Sunday, December 13' }) as HTMLButtonElement).disabled).toBe(true);
     await click(screen.getByRole('button', { name: 'Friday, December 18' }));
     expect((await store.load()).entries.find((e) => e.id === 'irb')!.end).toBe('2026-12-18');
     expect(line('Sample irb').textContent).toContain('until Fri 12/18');
     expect(within(line('Sample irb')).queryByRole('button', { name: 'Close' })).toBeNull();
+  });
+
+  it('closing the Extend calendar without choosing cancels Extend', async () => {
+    const { store } = await setup();
+    await click(within(line('Sample irb')).getByRole('button', { name: 'Extend' }));
+    await act(async () => {
+      fireEvent.keyDown(document, { key: 'Escape' });
+    });
+    expect(screen.queryByRole('button', { name: 'Extend to: No date' })).toBeNull();
+    expect(within(line('Sample irb')).getByRole('button', { name: 'Extend' })).toBeTruthy();
+    expect((await store.load()).entries.find((e) => e.id === 'irb')!.end).toBe('2026-12-12');
+  });
+
+  it('focuses the Follow up text field when it opens', async () => {
+    await setup();
+    await click(within(line('Sample irb')).getByRole('button', { name: 'Follow up' }));
+    expect(document.activeElement).toBe(screen.getByLabelText('To-do text'));
+  });
+
+  it('shows a muted note when nothing is waiting', async () => {
+    const s = sampleSnapshot();
+    s.entries = s.entries.filter((e) => e.kind === 'date');
+    await setup(s);
+    const note = screen.getByText('Nothing waiting on others.');
+    expect(note.classList.contains('quiet')).toBe(true);
+    expect(screen.getByText('Nothing to do today.').className).toBe(note.className);
   });
 
   it('the Add button and an entry\'s text open the entry form; Cancel closes it', async () => {
@@ -168,9 +197,18 @@ describe('TodayPage', () => {
   });
 
   it('shows nothing from an archived project', async () => {
-    const { container } = await setup();
-    expect(container.textContent).not.toContain('inArchived');
+    const snap = sampleSnapshot();
+    const archived = snap.entries.filter((e) => e.projectId === 'p3');
+    expect(archived.map((e) => e.id)).toEqual(['inArchived', 'inArchivedDate', 'inArchivedWaiting']);
+    const { container } = await setup(snap);
+    for (const e of archived) expect(container.textContent).not.toContain(e.text);
     expect(container.textContent).not.toContain('Paper Z');
+  });
+
+  it('lets the columns shrink and long waiting details truncate', () => {
+    const css = readFileSync(resolve(__dirname, 'tasks.css'), 'utf8');
+    expect(css).toMatch(/\.tasks-app \.two > \* \{\s*min-width: 0;/);
+    expect(css).toMatch(/\.tasks-app \.today \.wait-main \.p \{[^}]*text-overflow: ellipsis;/);
   });
 
   it('shows the timeline, and clicking a bar opens the entry form', async () => {

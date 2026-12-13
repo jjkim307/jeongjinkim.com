@@ -1,5 +1,5 @@
 import type { JSX } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { closeWaiting, extendWaiting, followUp, tick, untick } from '../actions';
 import { addDays, formatShort } from '../dates';
 import { datesToday, hardDeadlines, todosToday, waitingNow, type HardItem, type TodoItem, type WaitingItem } from '../today';
@@ -25,6 +25,11 @@ function hardLabel(daysLeft: number): string {
 export function TodayPage({ tasks }: { tasks: Tasks }): JSX.Element {
   const [panel, setPanel] = useState<Panel>(null);
   const [pending, setPending] = useState<Pending>(null);
+  const followRef = useRef<HTMLInputElement>(null);
+  // Put the cursor in the Follow up text field when it opens.
+  useEffect(() => {
+    if (pending?.kind === 'follow') followRef.current?.focus();
+  }, [pending?.id, pending?.kind]);
   const s = tasks.snapshot;
   if (!s) return <div data-page="today" />;
   const today = tasks.today;
@@ -113,7 +118,7 @@ export function TodayPage({ tasks }: { tasks: Tasks }): JSX.Element {
             setPending(null);
             void tasks.change(followUp(w.entry, today, todo));
           }}>
-            <input type="text" aria-label="To-do text" value={open.text}
+            <input type="text" aria-label="To-do text" value={open.text} ref={followRef}
               onInput={(e) => setPending({ ...open, text: (e.currentTarget as HTMLInputElement).value })} />
             <button type="submit">Add to-do</button>
             <button type="button" onClick={() => setPending(null)}>Cancel</button>
@@ -121,7 +126,8 @@ export function TodayPage({ tasks }: { tasks: Tasks }): JSX.Element {
         )}
         {open?.kind === 'extend' && (
           <div class="wait-actions">
-            <DatePicker label="Extend to" value={null} today={today} min={addDays(today, 1)}
+            <DatePicker label="Extend to" value={null} today={today} min={addDays(today, 1)} defaultOpen
+              onClose={() => setPending(null)}
               onChange={(d) => {
                 if (!d) return;
                 setPending(null);
@@ -169,7 +175,11 @@ export function TodayPage({ tasks }: { tasks: Tasks }): JSX.Element {
         </section>
         <section aria-labelledby="today-wait">
           <h2 id="today-wait">Waiting on others</h2>
-          <ul>{waiting.map(waitingLine)}</ul>
+          {waiting.length > 0 ? (
+            <ul>{waiting.map(waitingLine)}</ul>
+          ) : (
+            <p class="quiet">Nothing waiting on others.</p>
+          )}
         </section>
       </div>
 

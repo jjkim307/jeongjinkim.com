@@ -528,6 +528,10 @@
   margin-bottom: 14px;
 }
 
+.tasks-app .two > * {
+  min-width: 0;
+}
+
 .tasks-app .today .todo {
   display: flex;
   gap: 8px;
@@ -561,9 +565,17 @@
   gap: 8px;
 }
 
+.tasks-app .today .wait-main .text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .tasks-app .today .wait-main .p {
   margin-left: auto;
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tasks-app .today .wait.due .text {

@@ -69,6 +69,23 @@ describe('DatePicker', () => {
     expect(selected.getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('starts open with defaultOpen and reports a close without a choice', () => {
+    const onClose = vi.fn();
+    const { onChange } = setup({ defaultOpen: true, onClose });
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('does not report a close when a day is chosen', () => {
+    const onClose = vi.fn();
+    setup({ defaultOpen: true, onClose });
+    fireEvent.click(screen.getByRole('button', { name: 'Friday, December 18' }));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('selects a day and closes', () => {
     const { onChange } = setup();
     open();
