@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import App, { ErrorBanner } from './App';
 import { useTasks, type Tasks } from '../useTasks';
 import { demoAuth, type Auth } from '../auth';
@@ -116,6 +116,81 @@ describe('useTasks', () => {
     expect(screen.queryByText('Could not save. Check your connection and try again.')).toBeNull();
   });
 
+  it('keeps a later change on screen when an earlier overlapping save fails', async () => {
+    const store = memoryStore(demoSnapshot(TODAY));
+    let tasks!: Tasks;
+    function Harness() {
+      tasks = useTasks(store, 'America/Chicago', now);
+      return null;
+    }
+    render(<Harness />);
+    await waitFor(() => expect(tasks.snapshot).not.toBeNull());
+    const [e0, e1] = tasks.snapshot!.entries;
+
+    store.failNext();
+    await act(async () => {
+      const first = tasks.change({ entries: [{ ...e0, text: 'First change' }] });
+      const second = tasks.change({ entries: [{ ...e1, text: 'Second change' }] });
+      await Promise.all([first, second]);
+    });
+
+    expect(tasks.error).toBe('Could not save. Check your connection and try again.');
+    expect(tasks.snapshot!.entries.find((e) => e.id === e0.id)!.text).toBe(e0.text);
+    expect(tasks.snapshot!.entries.find((e) => e.id === e1.id)!.text).toBe('Second change');
+    const saved = await store.load();
+    expect(saved.entries.find((e) => e.id === e0.id)!.text).toBe(e0.text);
+    expect(saved.entries.find((e) => e.id === e1.id)!.text).toBe('Second change');
+  });
+
+  it('shows what the store holds after a half-applied change fails', async () => {
+    const inner = memoryStore(demoSnapshot(TODAY));
+    // The first request of the change lands, the second fails.
+    const store: Store = {
+      ...inner,
+      apply: async (c) => {
+        await inner.apply({ entries: c.entries });
+        throw new Error('offline');
+      },
+    };
+    let tasks!: Tasks;
+    function Harness() {
+      tasks = useTasks(store, 'America/Chicago', now);
+      return null;
+    }
+    render(<Harness />);
+    await waitFor(() => expect(tasks.snapshot).not.toBeNull());
+    const e0 = tasks.snapshot!.entries[0];
+    await act(async () => {
+      await tasks.change({ entries: [{ ...e0, text: 'Saved part' }], deleteEntryIds: ['demo-e2'] });
+    });
+    expect(tasks.error).toBe('Could not save. Check your connection and try again.');
+    expect(tasks.snapshot).toEqual(await inner.load());
+    expect(tasks.snapshot!.entries.some((e) => e.id === 'demo-e2')).toBe(true);
+  });
+
+  it('keeps the pre-change snapshot when the reload after a failed save also fails', async () => {
+    const inner = memoryStore(demoSnapshot(TODAY));
+    let loads = 0;
+    const store: Store = {
+      ...inner,
+      load: () => (++loads === 1 ? inner.load() : Promise.reject(new Error('offline'))),
+      apply: () => Promise.reject(new Error('offline')),
+    };
+    let tasks!: Tasks;
+    function Harness() {
+      tasks = useTasks(store, 'America/Chicago', now);
+      return null;
+    }
+    render(<Harness />);
+    await waitFor(() => expect(tasks.snapshot).not.toBeNull());
+    const before = structuredClone(tasks.snapshot);
+    await act(async () => {
+      await tasks.change({ entries: [{ ...tasks.snapshot!.entries[0], text: 'Changed text' }] });
+    });
+    expect(tasks.error).toBe('Could not save. Check your connection and try again.');
+    expect(tasks.snapshot).toEqual(before);
+  });
+
   it('applies a successful change locally and in the store', async () => {
     const store = memoryStore(demoSnapshot(TODAY));
     let tasks!: Tasks;
@@ -164,5 +239,35 @@ describe('useTasks', () => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
     expect(tasks.today).toBe('2026-12-16');
+  });
+
+  it('refreshes today on window focus and every minute, and stops the timer on unmount', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      let current = NOW;
+      const store = memoryStore(demoSnapshot(TODAY));
+      let tasks!: Tasks;
+      function Harness() {
+        tasks = useTasks(store, 'America/Chicago', () => current);
+        return null;
+      }
+      const { unmount } = render(<Harness />);
+      expect(tasks.today).toBe(TODAY);
+      current = new Date('2026-12-16T18:00:00Z');
+      act(() => {
+        window.dispatchEvent(new Event('focus'));
+      });
+      expect(tasks.today).toBe('2026-12-16');
+      current = new Date('2026-12-17T18:00:00Z');
+      act(() => {
+        vi.advanceTimersByTime(60_000);
+      });
+      expect(tasks.today).toBe('2026-12-17');
+      expect(vi.getTimerCount()).toBe(1);
+      unmount();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -13,7 +13,7 @@ export interface Tasks {
   today: Day;
   error: string | null; // last save or load error; cleared by dismissError
   dismissError(): void;
-  change(c: Change): Promise<void>; // optimistic: apply locally, save; on failure roll back and set error
+  change(c: Change): Promise<void>; // optimistic: apply locally, save; on failure set error and reload from the store
   saveProjects(p: Project[]): Promise<void>; // same pattern
   saveAreas(a: Area[]): Promise<void>;
 }
@@ -66,28 +66,60 @@ export function useTasks(
     };
   }, [store, setSnapshot]);
 
+  // "Today" follows the clock: re-check when the tab is shown, on focus, and every minute.
   useEffect(() => {
+    const refresh = () => setToday(todayIn(timeZone, nowRef.current()));
     const onVisible = () => {
-      if (document.visibilityState === 'visible') setToday(todayIn(timeZone, nowRef.current()));
+      if (document.visibilityState === 'visible') refresh();
     };
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', refresh);
+    const timer = setInterval(refresh, 60_000);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', refresh);
+      clearInterval(timer);
+    };
   }, [timeZone]);
 
-  // Apply locally, then save; on failure restore the snapshot from before and set the error.
+  // Writes run one at a time, in order. pending holds the local edits of
+  // writes not yet settled, so a reload can lay them back on top.
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const pending = useRef<Array<(s: Snapshot) => Snapshot>>([]);
+
+  // Apply locally, then save. On failure set the error and show what the
+  // store holds (plus edits still queued); if that reload fails too, fall
+  // back to the snapshot from before this change.
   const optimistic = useCallback(
-    async (next: (s: Snapshot) => Snapshot, save: () => Promise<void>) => {
+    (next: (s: Snapshot) => Snapshot, save: () => Promise<void>): Promise<void> => {
       const before = current.current;
-      if (!before) return;
+      if (!before) return Promise.resolve();
       setSnapshot(next(before));
-      try {
-        await save();
-      } catch {
-        setSnapshot(before);
-        setError(SAVE_ERROR);
-      }
+      pending.current.push(next);
+      const settle = () => {
+        pending.current = pending.current.filter((f) => f !== next);
+      };
+      const reapply = (s: Snapshot) => pending.current.reduce((acc, f) => f(acc), s);
+      const run = queue.current.then(async () => {
+        try {
+          await save();
+          settle();
+        } catch {
+          settle();
+          setError(SAVE_ERROR);
+          let base = before;
+          try {
+            base = await store.load();
+          } catch {
+            // Reload failed: keep the pre-change snapshot and the error.
+          }
+          setSnapshot(reapply(base));
+        }
+      });
+      queue.current = run;
+      return run;
     },
-    [setSnapshot],
+    [setSnapshot, store],
   );
 
   const change = useCallback(

@@ -79,21 +79,37 @@ async function run<T>(query: PromiseLike<Result<T>>): Promise<T | null> {
   return data;
 }
 
+// PostgREST caps a response at 1000 rows, so load reads each table in pages.
+const PAGE = 1000;
+
 /** Store backed by Supabase tables; row-level security scopes every query to the signed-in owner. */
 export function supabaseStore(client: SupabaseClient): Store {
+  // Reads every row of a table, page by page, in a stable unique order.
+  async function selectAll<T>(table: string, orderBy: [string, string]): Promise<T[]> {
+    const rows: T[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const page =
+        (await run<T[]>(
+          client.from(table).select('*').order(orderBy[0]).order(orderBy[1]).range(from, from + PAGE - 1),
+        )) ?? [];
+      rows.push(...page);
+      if (page.length < PAGE) return rows;
+    }
+  }
+
   return {
     async load(): Promise<Snapshot> {
       const [areas, projects, entries, occurrences] = await Promise.all([
-        run<AreaRow[]>(client.from('areas').select('*').order('position')),
-        run<ProjectRow[]>(client.from('projects').select('*').order('position')),
-        run<EntryRow[]>(client.from('entries').select('*').order('start_day')),
-        run<OccurrenceRow[]>(client.from('occurrences').select('*')),
+        selectAll<AreaRow>('areas', ['position', 'id']),
+        selectAll<ProjectRow>('projects', ['position', 'id']),
+        selectAll<EntryRow>('entries', ['start_day', 'id']),
+        selectAll<OccurrenceRow>('occurrences', ['entry_id', 'day']),
       ]);
       return {
-        areas: (areas ?? []).map(rowToArea),
-        projects: (projects ?? []).map(rowToProject),
-        entries: (entries ?? []).map(rowToEntry),
-        occurrences: (occurrences ?? []).map(rowToOccurrence),
+        areas: areas.map(rowToArea),
+        projects: projects.map(rowToProject),
+        entries: entries.map(rowToEntry),
+        occurrences: occurrences.map(rowToOccurrence),
       };
     },
 

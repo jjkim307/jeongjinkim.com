@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Area, Entry, Occurrence, Project } from '../types';
@@ -107,7 +109,13 @@ function fakeClient(opts: { data?: Record<string, unknown[]>; failOn?: string } 
       : { data, error: null };
   }
   function builder(table: string, op: string, data: unknown) {
+    let rows = data;
     const b = {
+      range(from: number, to: number) {
+        calls.push({ table, op: 'range', args: [from, to] });
+        if (Array.isArray(data)) rows = data.slice(from, to + 1);
+        return b;
+      },
       order(col: string) {
         calls.push({ table, op: 'order', args: [col] });
         return b;
@@ -121,7 +129,7 @@ function fakeClient(opts: { data?: Record<string, unknown[]>; failOn?: string } 
         return b;
       },
       then(resolve: (v: unknown) => unknown, reject?: (e: unknown) => unknown) {
-        return Promise.resolve(result(`${table}.${op}`, data)).then(resolve, reject);
+        return Promise.resolve(result(`${table}.${op}`, rows)).then(resolve, reject);
       },
     };
     return b;
@@ -165,6 +173,27 @@ describe('supabaseStore', () => {
     expect(calls.filter((c) => c.op === 'order').map((c) => [c.table, c.args[0]])).toEqual(
       expect.arrayContaining([['areas', 'position'], ['projects', 'position'], ['entries', 'start_day']]),
     );
+  });
+
+  it('load pages each table in 1000-row pages with a stable unique order', async () => {
+    const occs = Array.from({ length: 1001 }, (_, i) => ({
+      entry_id: `e${String(i).padStart(4, '0')}`,
+      day: '2026-12-08',
+      status: 'done',
+    }));
+    const { client, calls } = fakeClient({ data: { occurrences: occs } });
+    const snap = await supabaseStore(client).load();
+    expect(snap.occurrences).toHaveLength(1001);
+    expect(snap.occurrences[1000].entryId).toBe('e1000');
+    const ranges = (t: string) => calls.filter((c) => c.table === t && c.op === 'range').map((c) => c.args);
+    expect(ranges('occurrences')).toEqual([[0, 999], [1000, 1999]]);
+    expect(ranges('areas')).toEqual([[0, 999]]);
+    const orders = (t: string) =>
+      calls.filter((c) => c.table === t && c.op === 'order').map((c) => c.args[0]).slice(0, 2);
+    expect(orders('areas')).toEqual(['position', 'id']);
+    expect(orders('projects')).toEqual(['position', 'id']);
+    expect(orders('entries')).toEqual(['start_day', 'id']);
+    expect(orders('occurrences')).toEqual(['entry_id', 'day']);
   });
 
   it('load rejects with the Supabase error message', async () => {
@@ -240,6 +269,18 @@ describe('supabaseStore', () => {
       }),
     ).rejects.toThrow('boom occurrences.delete');
     expect(calls.some((c) => c.op === 'upsert')).toBe(false);
+  });
+});
+
+describe('core migration', () => {
+  const sql = readFileSync(resolve(__dirname, '../../../supabase/migrations/0001_core.sql'), 'utf8');
+  const tables = ['areas', 'projects', 'entries', 'occurrences'];
+
+  it('limits every policy to signed-in users and revokes anon access', () => {
+    for (const t of tables) {
+      expect(sql).toMatch(new RegExp(`create policy owner_only on ${t}\\s+to authenticated\\s+for all`));
+      expect(sql).toContain(`revoke all on ${t} from anon;`);
+    }
   });
 });
 
