@@ -8,6 +8,7 @@ import type { Store } from '../store/store';
 import { supabaseStore } from '../store/supabase';
 import { useTasks, type Tasks } from '../useTasks';
 import Login from './Login';
+import { TodayPage } from './TodayPage';
 
 const TIME_ZONE = 'America/Chicago';
 
@@ -18,9 +19,9 @@ function tabFromHash(): Tab {
 }
 
 /** The one place that maps a tab to its page. Later tasks swap the placeholders for real pages. */
-function Page({ tab, tasks: _tasks }: { tab: Tab; tasks: Tasks }) {
+function Page({ tab, tasks }: { tab: Tab; tasks: Tasks }) {
   if (tab === 'projects') return <div data-page="projects" />;
-  return <div data-page="today" />;
+  return <TodayPage tasks={tasks} />;
 }
 
 export function ErrorBanner({ error, onDismiss }: { error: string | null; onDismiss: () => void }) {

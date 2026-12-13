@@ -411,3 +411,184 @@
     padding-top: 0;
   }
 }
+
+/* Today: add panel, hard-deadline box, to-do and waiting columns */
+.tasks-app .today h2 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mute);
+  font-weight: 600;
+}
+
+.tasks-app .today ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tasks-app .today-add {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+
+.tasks-app .today .add {
+  background: var(--do);
+  border-color: var(--do);
+  color: var(--doink);
+}
+
+.tasks-app .today .add:hover {
+  background: var(--do);
+  opacity: 0.9;
+}
+
+.tasks-app .today .panel {
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 12px;
+  margin-bottom: 14px;
+}
+
+.tasks-app .today .p {
+  color: var(--mute);
+  font-size: 12px;
+}
+
+.tasks-app .today .text {
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.tasks-app .today .text:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+.tasks-app .today .box {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin: 2px 0 0;
+  border: 1.5px solid var(--mute);
+  border-radius: 3px;
+  flex: none;
+  cursor: pointer;
+}
+
+.tasks-app .today .box:checked {
+  background: var(--mute);
+}
+
+.tasks-app .today .box-gap {
+  width: 14px;
+  flex: none;
+}
+
+.tasks-app .hard {
+  border: 1px solid var(--hline);
+  background: var(--hbg);
+  border-radius: var(--r);
+  padding: 8px 10px;
+  margin-bottom: 14px;
+}
+
+.tasks-app .hard li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.tasks-app .hard .box {
+  border-color: var(--hink);
+}
+
+.tasks-app .hard-when {
+  color: var(--hink);
+  font-weight: 700;
+  width: 110px;
+  flex: none;
+}
+
+.tasks-app .hard .p {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.tasks-app .two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-bottom: 14px;
+}
+
+.tasks-app .today .todo {
+  display: flex;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.tasks-app .today .time {
+  color: var(--mute);
+  margin-right: 6px;
+}
+
+.tasks-app .today .missed {
+  color: var(--mute);
+  margin-left: 6px;
+  font-size: 12px;
+}
+
+.tasks-app .today .todo.done .text {
+  color: var(--mute);
+  text-decoration: line-through;
+}
+
+.tasks-app .today .wait {
+  padding: 3px 0;
+  color: var(--mute);
+}
+
+.tasks-app .today .wait-main {
+  display: flex;
+  gap: 8px;
+}
+
+.tasks-app .today .wait-main .p {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.tasks-app .today .wait.due .text {
+  color: var(--ink);
+}
+
+.tasks-app .today .wait-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.tasks-app .today .wait-actions input[type='text'] {
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 3px 8px;
+  flex: 1;
+  min-width: 160px;
+}
+
+@media (max-width: 699px) {
+  .tasks-app .two {
+    grid-template-columns: 1fr;
+  }
+}

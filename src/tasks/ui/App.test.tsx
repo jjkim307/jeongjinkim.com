@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/preact';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { afterEach, describe, expect, it } from 'vitest';
 import App, { ErrorBanner } from './App';
 import { useTasks, type Tasks } from '../useTasks';
@@ -6,6 +6,7 @@ import { demoAuth, type Auth } from '../auth';
 import { DEFAULT_AREAS, demoSnapshot, memoryStore } from '../store/memory';
 import type { Store } from '../store/store';
 import type { Entry } from '../types';
+import { sampleSnapshot } from '../fixtures';
 
 // 2026-12-15 18:00 UTC is Tuesday, December 15 in America/Chicago.
 const NOW = new Date('2026-12-15T18:00:00Z');
@@ -69,6 +70,22 @@ describe('App', () => {
     await waitFor(() =>
       expect(screen.getByText('Could not load your tasks. Check your connection and reload.')).toBeTruthy(),
     );
+  });
+
+  it('shows the save error and unticks the checkbox again when ticking a to-do fails', async () => {
+    const store = memoryStore(sampleSnapshot());
+    render(<App store={store} auth={demoAuth()} now={() => new Date('2026-12-13T18:00:00Z')} />);
+    const box = (await screen.findByRole('checkbox', { name: 'Mark done: Sample carry' })) as HTMLInputElement;
+    store.failNext();
+    await act(async () => {
+      fireEvent.click(box);
+    });
+    await waitFor(() =>
+      expect(screen.getByText('Could not save. Check your connection and try again.')).toBeTruthy(),
+    );
+    const after = screen.getByRole('checkbox', { name: 'Mark done: Sample carry' }) as HTMLInputElement;
+    expect(after.checked).toBe(false);
+    expect((await store.load()).entries.find((e) => e.id === 'carry')!.closedOn).toBeNull();
   });
 });
 
