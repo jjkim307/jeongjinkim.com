@@ -21,6 +21,7 @@ function fakeTasks(snapshot: Snapshot = sampleSnapshot()): Tasks {
     change: vi.fn(async () => {}),
     saveProjects: async () => {},
     saveAreas: async () => {},
+    deleteArea: async () => {},
   };
 }
 

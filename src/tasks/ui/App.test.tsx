@@ -252,6 +252,7 @@ describe('App', () => {
       load: () => Promise.reject(new Error('offline')),
       saveAreas: () => Promise.resolve(),
       saveProjects: () => Promise.resolve(),
+      deleteArea: () => Promise.resolve(),
       apply: () => Promise.resolve(),
     };
     render(<App store={store} auth={demoAuth()} now={now} />);
@@ -395,6 +396,49 @@ describe('useTasks', () => {
     expect(tasks.snapshot!.entries[0].text).toBe('Changed text');
     expect((await store.load()).entries[0].text).toBe('Changed text');
     expect(tasks.error).toBeNull();
+  });
+
+  it('deleteArea removes the area locally and in the store and renumbers the rest', async () => {
+    const store = memoryStore(demoSnapshot(TODAY));
+    let tasks!: Tasks;
+    function Harness() {
+      tasks = useTasks(store, 'America/Chicago', now);
+      return null;
+    }
+    render(<Harness />);
+    await waitFor(() => expect(tasks.snapshot).not.toBeNull());
+    // Empty the first area so it can go, then delete it.
+    const first = tasks.snapshot!.areas.find((a) => a.position === 0)!;
+    const moved = tasks.snapshot!.projects
+      .filter((p) => p.areaId === first.id)
+      .map((p) => ({ ...p, areaId: 'demo-a6' }));
+    await act(async () => {
+      await tasks.saveProjects(moved);
+      await tasks.deleteArea(first.id);
+    });
+    expect(tasks.error).toBeNull();
+    const byPos = (xs: { name: string; position: number }[]) =>
+      [...xs].sort((a, b) => a.position - b.position).map((a) => [a.name, a.position]);
+    const expected = [['Teaching', 0], ['Service', 1], ['Journal Review', 2], ['SIOP', 3], ['Mentoring', 4]];
+    expect(byPos(tasks.snapshot!.areas)).toEqual(expected);
+    expect(byPos((await store.load()).areas)).toEqual(expected);
+  });
+
+  it('deleteArea of an area with projects shows the save error and keeps the area', async () => {
+    const store = memoryStore(demoSnapshot(TODAY));
+    let tasks!: Tasks;
+    function Harness() {
+      tasks = useTasks(store, 'America/Chicago', now);
+      return null;
+    }
+    render(<Harness />);
+    await waitFor(() => expect(tasks.snapshot).not.toBeNull());
+    const before = structuredClone(tasks.snapshot);
+    await act(async () => {
+      await tasks.deleteArea('demo-a1');
+    });
+    expect(tasks.error).toBe('Could not save. Check your connection and try again.');
+    expect(tasks.snapshot).toEqual(before);
   });
 
   it('creates the five default areas when the store is empty', async () => {

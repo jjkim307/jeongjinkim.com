@@ -45,13 +45,13 @@ async function key(el: Element, k: string) {
 
 const button = (name: string) => screen.getByRole('button', { name });
 
-function projectNames(area: string): string[] {
-  const section = screen.getByRole('region', { name: area });
+function projectNames(category: string): string[] {
+  const section = screen.getByRole('region', { name: category });
   return [...section.querySelectorAll('.pj-name')].map((n) => n.textContent ?? '');
 }
 
 describe('ProjectsPage', () => {
-  it('lists projects under their area with a count of open entries', async () => {
+  it('lists projects under their category with a count of open entries', async () => {
     await setup();
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Research', 'Teaching']);
     expect(projectNames('Research')).toEqual(['Paper A']);
@@ -69,7 +69,7 @@ describe('ProjectsPage', () => {
     expect(teaching.querySelector('.pj-count')).toBeNull();
   });
 
-  it('adding a project saves it with the next position in its area', async () => {
+  it('adding a project saves it with the next position in its category', async () => {
     const { store } = await setup();
     await click(button('Add project to Research'));
     const field = screen.getByRole('textbox', { name: 'New project name' });
@@ -81,10 +81,10 @@ describe('ProjectsPage', () => {
     expect(projectNames('Research')).toEqual(['Paper A', 'Paper B']);
   });
 
-  it('the first project in an empty area gets position 0', async () => {
+  it('the first project in an empty category gets position 0', async () => {
     const { store } = await setup();
-    await click(button('Add area'));
-    const field = screen.getByRole('textbox', { name: 'New area name' });
+    await click(button('Add category'));
+    const field = screen.getByRole('textbox', { name: 'New category name' });
     await type(field, 'Service');
     await click(button('Save'));
     const area = (await store.load()).areas.find((a) => a.name === 'Service')!;
@@ -110,7 +110,7 @@ describe('ProjectsPage', () => {
     expect(projectNames('Research')).toEqual(['Paper B', 'Paper A']);
   });
 
-  it('moves an area down', async () => {
+  it('moves a category down', async () => {
     const { store } = await setup();
     expect((button('Move Research up') as HTMLButtonElement).disabled).toBe(true);
     await click(button('Move Research down'));
@@ -120,12 +120,12 @@ describe('ProjectsPage', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Teaching', 'Research']);
   });
 
-  it('moves a project to another area, last there, and renumbers the area it left', async () => {
+  it('moves a project to another category, last there, and renumbers the category it left', async () => {
     const s = sampleSnapshot();
     s.projects.push({ id: 'p4', areaId: 'a1', name: 'Paper B', position: 2, archived: false });
     const { store } = await setup(s);
     await act(async () => {
-      fireEvent.change(screen.getByRole('combobox', { name: 'Move Paper A to another area' }), {
+      fireEvent.change(screen.getByRole('combobox', { name: 'Move Paper A to another category' }), {
         target: { value: 'a2' },
       });
     });
@@ -171,7 +171,7 @@ describe('ProjectsPage', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
-  it('renames an area', async () => {
+  it('renames a category', async () => {
     const { store } = await setup();
     await click(button('Rename Teaching'));
     await type(screen.getByRole('textbox', { name: 'Name of Teaching' }), 'Classes');
@@ -192,9 +192,64 @@ describe('ProjectsPage', () => {
     expect(projectNames('Research')).toEqual(['Paper A']);
   });
 
-  it('renders no control named Delete', async () => {
-    await setup();
+  it('never says "area" in its text, labels, or titles', async () => {
+    const { container } = await setup();
     await click(screen.getByRole('checkbox', { name: 'Show archived' }));
-    expect(screen.queryAllByRole('button', { name: /delete/i })).toEqual([]);
+    await click(button('Add category'));
+    const said = [
+      container.textContent ?? '',
+      ...[...container.querySelectorAll('[aria-label], [title]')].flatMap((el) => [
+        el.getAttribute('aria-label') ?? '',
+        el.getAttribute('title') ?? '',
+      ]),
+    ].join(' ');
+    expect(said).not.toMatch(/area/i);
+  });
+
+  it('Delete is disabled, with a reason, while a category has projects, archived ones included', async () => {
+    const s = sampleSnapshot();
+    // Teaching keeps only an archived project.
+    s.projects = s.projects.map((p) => (p.id === 'p2' ? { ...p, archived: true } : p));
+    await setup(s);
+    for (const name of ['Delete Research', 'Delete Teaching']) {
+      const del = button(name) as HTMLButtonElement;
+      expect(del.disabled).toBe(true);
+      expect(del.title).toBe('Move its projects to another category before deleting.');
+    }
+  });
+
+  function withEmptyCategory(): Snapshot {
+    const s = sampleSnapshot();
+    // Research 0, Mentoring 1 (empty), Teaching 2.
+    s.areas = [
+      { id: 'a1', name: 'Research', position: 0 },
+      { id: 'a3', name: 'Mentoring', position: 1 },
+      { id: 'a2', name: 'Teaching', position: 2 },
+    ];
+    return s;
+  }
+
+  it('deleting an empty category asks inline, then removes it and renumbers the rest', async () => {
+    const { store } = await setup(withEmptyCategory());
+    const del = button('Delete Mentoring') as HTMLButtonElement;
+    expect(del.disabled).toBe(false);
+    expect(del.title).toBe('');
+    await click(del);
+    const region = screen.getByRole('region', { name: 'Mentoring' });
+    expect(within(region).getByText('Delete Mentoring?')).toBeTruthy();
+    await click(within(region).getByRole('button', { name: 'Delete' }));
+    expect(screen.queryByRole('region', { name: 'Mentoring' })).toBeNull();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Research', 'Teaching']);
+    const areas = (await store.load()).areas;
+    expect(areas.map((a) => [a.id, a.position]).sort()).toEqual([['a1', 0], ['a2', 1]]);
+  });
+
+  it('Cancel keeps the category', async () => {
+    const { store } = await setup(withEmptyCategory());
+    await click(button('Delete Mentoring'));
+    await click(within(screen.getByRole('region', { name: 'Mentoring' })).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByText('Delete Mentoring?')).toBeNull();
+    expect(screen.getByRole('region', { name: 'Mentoring' })).toBeTruthy();
+    expect((await store.load()).areas).toHaveLength(3);
   });
 });

@@ -39,6 +39,14 @@ describe('memoryStore', () => {
     expect((await s.load()).areas).toEqual([AREA]);
   });
 
+  it('after failNext, deleteArea rejects and keeps the area', async () => {
+    const s = memoryStore();
+    await s.saveAreas([AREA]);
+    s.failNext();
+    await expect(s.deleteArea('a1')).rejects.toThrow('offline');
+    expect((await s.load()).areas).toEqual([AREA]);
+  });
+
   it('starts from a copy of the initial snapshot', async () => {
     const initial = demoSnapshot('2026-12-13');
     const s = memoryStore(initial);
@@ -51,9 +59,12 @@ describe('demoSnapshot', () => {
   const today = '2026-12-13';
   const snap = demoSnapshot(today);
 
-  it('has the five default areas and six projects that point at them', () => {
+  it('has the five default areas, an empty Mentoring area, and six projects that point at them', () => {
     expect(DEFAULT_AREAS).toEqual(['Research', 'Teaching', 'Service', 'Journal Review', 'SIOP']);
-    expect(snap.areas.map((a) => a.name)).toEqual(DEFAULT_AREAS);
+    expect(snap.areas.map((a) => a.name)).toEqual([...DEFAULT_AREAS, 'Mentoring']);
+    expect(snap.areas.map((a) => a.position)).toEqual([0, 1, 2, 3, 4, 5]);
+    const mentoring = snap.areas.find((a) => a.name === 'Mentoring')!;
+    expect(snap.projects.some((p) => p.areaId === mentoring.id)).toBe(false);
     expect(snap.projects).toHaveLength(6);
     const areaIds = new Set(snap.areas.map((a) => a.id));
     for (const p of snap.projects) expect(areaIds.has(p.areaId)).toBe(true);

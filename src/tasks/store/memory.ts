@@ -1,7 +1,7 @@
 import type { Area, Day, Entry, Occurrence, Project, Snapshot } from '../types';
 import { applyChange, type Change } from '../actions';
 import { addDays, weekday } from '../dates';
-import type { Store } from './store';
+import { AREA_IN_USE, type Store } from './store';
 
 function clone(s: Snapshot): Snapshot {
   return structuredClone(s);
@@ -29,7 +29,11 @@ export function memoryStore(initial?: Snapshot): Store & { failNext(): void } {
       fail = false;
       return Promise.reject(new Error('offline'));
     }
-    data = clone(next(data));
+    try {
+      data = clone(next(data));
+    } catch (e) {
+      return Promise.reject(e);
+    }
     return Promise.resolve();
   }
 
@@ -39,6 +43,11 @@ export function memoryStore(initial?: Snapshot): Store & { failNext(): void } {
     saveProjects: (projects: Project[]) =>
       write((s) => ({ ...s, projects: upsert(s.projects, projects) })),
     apply: (change: Change) => write((s) => applyChange(s, change)),
+    deleteArea: (id: string) =>
+      write((s) => {
+        if (s.projects.some((p) => p.areaId === id)) throw new Error(AREA_IN_USE);
+        return { ...s, areas: s.areas.filter((a) => a.id !== id) };
+      }),
     failNext() {
       fail = true;
     },
@@ -50,7 +59,8 @@ export const DEFAULT_AREAS: string[] = ['Research', 'Teaching', 'Service', 'Jour
 /** Invented sample data, dated relative to today so the demo always looks current. */
 export function demoSnapshot(today: Day): Snapshot {
   const d = (n: number) => addDays(today, n);
-  const areas: Area[] = DEFAULT_AREAS.map((name, i) => ({ id: `demo-a${i + 1}`, name, position: i }));
+  // The defaults plus an empty "Mentoring", so deleting a category can be tried.
+  const areas: Area[] = [...DEFAULT_AREAS, 'Mentoring'].map((name, i) => ({ id: `demo-a${i + 1}`, name, position: i }));
   const projects: Project[] = [
     { id: 'demo-p1', areaId: 'demo-a1', name: 'Paper A', position: 0, archived: false },
     { id: 'demo-p2', areaId: 'demo-a1', name: 'Paper B', position: 1, archived: false },

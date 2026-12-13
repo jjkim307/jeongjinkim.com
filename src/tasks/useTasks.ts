@@ -16,6 +16,7 @@ export interface Tasks {
   change(c: Change): Promise<void>; // optimistic: apply locally, save; on failure set error and reload from the store
   saveProjects(p: Project[]): Promise<void>; // same pattern
   saveAreas(a: Area[]): Promise<void>;
+  deleteArea(id: string): Promise<void>; // removes the area and renumbers the others; same pattern
 }
 
 function upsert<T extends { id: string }>(rows: T[], incoming: T[]): T[] {
@@ -134,7 +135,22 @@ export function useTasks(
     (a: Area[]) => optimistic((s) => ({ ...s, areas: upsert(s.areas, a) }), () => store.saveAreas(a)),
     [optimistic, store],
   );
+  const deleteArea = useCallback(
+    (id: string) => {
+      // The remaining areas, renumbered 0..n-1 in order; only the changed rows are saved.
+      const rest = (current.current?.areas ?? []).filter((a) => a.id !== id).sort((a, b) => a.position - b.position);
+      const renumbered = rest.flatMap((a, i) => (a.position === i ? [] : [{ ...a, position: i }]));
+      return optimistic(
+        (s) => ({ ...s, areas: upsert(s.areas.filter((a) => a.id !== id), renumbered) }),
+        async () => {
+          await store.deleteArea(id);
+          await store.saveAreas(renumbered);
+        },
+      );
+    },
+    [optimistic, store],
+  );
   const dismissError = useCallback(() => setError(null), []);
 
-  return { snapshot, today, error, dismissError, change, saveProjects, saveAreas };
+  return { snapshot, today, error, dismissError, change, saveProjects, saveAreas, deleteArea };
 }

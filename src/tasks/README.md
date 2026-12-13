@@ -1,6 +1,6 @@
 # Tasks
 
-A private task manager at `/tasks` on this website. It shows today's to-dos, waiting items, dated items, and hard deadlines, a timeline of projects, and a Projects page. Data lives in a Supabase database and only the one signed-in owner can read or change it. The page is hidden from search engines (`noindex, nofollow`) and left out of the sitemap.
+A private task manager at `/tasks` on this website. It shows today's to-dos, waiting items, dated items, and hard deadlines, a timeline of projects, and a Projects page where projects are grouped into categories (Research, Teaching, and so on). A category can be deleted once it has no projects, archived ones included. The top bar has a text size control and, on the Today page, a switch between a side panel for adding tasks (on windows 1000 px and wider) and the Add button; both choices are remembered on each device. Data lives in a Supabase database and only the one signed-in owner can read or change it. The page is hidden from search engines (`noindex, nofollow`) and left out of the sitemap.
 
 ## One-time setup (site owner)
 
@@ -31,7 +31,7 @@ Until both variables are set, the live page shows "Tasks is not set up yet."
 
 | File | Purpose |
 | --- | --- |
-| `types.ts` | Shared types: areas, projects, entries, occurrences, snapshot |
+| `types.ts` | Shared types: areas (shown as "categories"), projects, entries, occurrences, snapshot |
 | `dates.ts` | Day arithmetic on `YYYY-MM-DD` strings; "today" in `America/Chicago` |
 | `repeat.ts` | Weekly repeats: occurrence days and outstanding occurrences |
 | `today.ts` | What the Today page shows: hard deadlines, to-dos, dates, waiting |
@@ -52,6 +52,7 @@ Until both variables are set, the live page shows "Tasks is not set up yet."
 | `ui/EntryForm.tsx`, `ui/entryDraft.ts` | Add and edit form and its draft logic |
 | `ui/DatePicker.tsx` | Date picker |
 | `ui/ProjectsPage.tsx` | Projects page |
+| `ui/prefs.ts` | Per-device preferences: text size and how tasks are added |
 | `ui/tasks.css` | Styles, all scoped under `.tasks-app` |
 
 The page itself is `src/pages/tasks/index.astro`; the database schema is `supabase/migrations/0001_core.sql`.

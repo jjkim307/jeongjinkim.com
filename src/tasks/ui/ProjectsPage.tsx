@@ -78,8 +78,16 @@ function NameField(props: { label: string; initial: string; onSave: (name: strin
   );
 }
 
-// What is being edited inline: a rename of an area or project, or a new project or area.
-type Editing = { kind: 'rename'; id: string } | { kind: 'add-project'; areaId: string } | { kind: 'add-area' } | null;
+// What is being edited inline: a rename of a category (area) or project, a new project or category,
+// or the confirmation before deleting a category.
+type Editing =
+  | { kind: 'rename'; id: string }
+  | { kind: 'add-project'; areaId: string }
+  | { kind: 'add-area' }
+  | { kind: 'delete-area'; id: string }
+  | null;
+
+const DELETE_BLOCKED = 'Move its projects to another category before deleting.';
 
 export function ProjectsPage(props: { tasks: Tasks }): JSX.Element {
   const { tasks } = props;
@@ -134,6 +142,10 @@ export function ProjectsPage(props: { tasks: Tasks }): JSX.Element {
     void tasks.saveProjects([moved, ...left]);
   };
   const setArchived = (p: Project, archived: boolean) => void tasks.saveProjects([{ ...p, archived }]);
+  const deleteArea = (a: Area) => {
+    done();
+    void tasks.deleteArea(a.id);
+  };
 
   return (
     <div class="projects" data-page="projects">
@@ -147,6 +159,7 @@ export function ProjectsPage(props: { tasks: Tasks }): JSX.Element {
         const active = all.filter((p) => !p.archived);
         const shown = showArchived ? all : active;
         const headingId = `pj-area-${a.id}`;
+        const confirming = editing?.kind === 'delete-area' && editing.id === a.id;
         return (
           <section key={a.id} class="pj-area" aria-labelledby={headingId}>
             <div class="pj-head">
@@ -156,6 +169,19 @@ export function ProjectsPage(props: { tasks: Tasks }): JSX.Element {
                     {a.name}
                   </h2>
                   <NameField label={`Name of ${a.name}`} initial={a.name} onSave={(n) => renameArea(a, n)} onCancel={done} />
+                </>
+              ) : confirming ? (
+                <>
+                  <h2 id={headingId}>{a.name}</h2>
+                  <span class="pj-confirm">
+                    <span>{`Delete ${a.name}?`}</span>
+                    <button type="button" class="pj-danger" onClick={() => deleteArea(a)}>
+                      Delete
+                    </button>
+                    <button type="button" onClick={done}>
+                      Cancel
+                    </button>
+                  </span>
                 </>
               ) : (
                 <>
@@ -174,6 +200,15 @@ export function ProjectsPage(props: { tasks: Tasks }): JSX.Element {
                       onClick={() => moveArea(a, 1)}
                     >
                       Down
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Delete ${a.name}`}
+                      disabled={all.length > 0}
+                      title={all.length > 0 ? DELETE_BLOCKED : undefined}
+                      onClick={() => setEditing({ kind: 'delete-area', id: a.id })}
+                    >
+                      Delete
                     </button>
                   </span>
                 </>
@@ -219,7 +254,7 @@ export function ProjectsPage(props: { tasks: Tasks }): JSX.Element {
                               </button>
                               {areas.length > 1 && (
                                 <select
-                                  aria-label={`Move ${p.name} to another area`}
+                                  aria-label={`Move ${p.name} to another category`}
                                   value=""
                                   onChange={(e) => {
                                     const to = (e.target as HTMLSelectElement).value;
@@ -269,10 +304,10 @@ export function ProjectsPage(props: { tasks: Tasks }): JSX.Element {
 
       <div class="pj-add pj-add-area">
         {editing?.kind === 'add-area' ? (
-          <NameField label="New area name" initial="" onSave={addArea} onCancel={done} />
+          <NameField label="New category name" initial="" onSave={addArea} onCancel={done} />
         ) : (
           <button type="button" onClick={() => setEditing({ kind: 'add-area' })}>
-            Add area
+            Add category
           </button>
         )}
       </div>

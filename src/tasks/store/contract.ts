@@ -116,6 +116,24 @@ export function storeContract(make: () => Promise<Store>): void {
       expect((await s.load()).occurrences).toEqual([occ('e1', '2026-12-02')]);
     });
 
+    it('deleteArea removes an area that no project references', async () => {
+      const s = await make();
+      await s.saveAreas([AREA, { id: 'a2', name: 'Teaching', position: 1 }]);
+      await s.saveProjects([PROJECT]);
+      await s.deleteArea('a2');
+      const snap = await s.load();
+      expect(snap.areas).toEqual([AREA]);
+      expect(snap.projects).toEqual([PROJECT]);
+    });
+
+    it('deleteArea rejects while a project, even an archived one, references the area', async () => {
+      const s = await make();
+      await s.saveAreas([AREA]);
+      await s.saveProjects([{ ...PROJECT, archived: true }]);
+      await expect(s.deleteArea('a1')).rejects.toThrow('Category still has projects.');
+      expect((await s.load()).areas).toEqual([AREA]);
+    });
+
     it('load returns copies that callers cannot use to corrupt the store', async () => {
       const s = await make();
       await s.saveAreas([AREA]);

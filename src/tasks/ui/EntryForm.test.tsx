@@ -160,6 +160,16 @@ describe('EntryForm', () => {
     expect(names).not.toContain('Paper Z');
   });
 
+  it('never says "area" in its text or labels', () => {
+    const { container } = render(
+      <EntryForm snapshot={sampleSnapshot()} today={TODAY} onSubmit={() => {}} onCancel={() => {}} />,
+    );
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Repeats weekly' }));
+    const labels = [...container.querySelectorAll('[aria-label], [title]')]
+      .map((el) => `${el.getAttribute('aria-label') ?? ''} ${el.getAttribute('title') ?? ''}`);
+    expect([container.textContent, ...labels].join(' ')).not.toMatch(/area/i);
+  });
+
   it('shows the archived project of an entry being edited', () => {
     const snap = sampleSnapshot();
     const entry = snap.entries.find((e) => e.id === 'inArchived')!;

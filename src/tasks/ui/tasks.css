@@ -966,7 +966,7 @@
   border: 1.5px solid var(--ink);
 }
 
-/* Projects: areas as sections, projects as rows with quiet controls at the right */
+/* Projects: categories (areas in code) as sections, projects as rows with quiet controls at the right */
 .tasks-app .projects {
   max-width: 700px;
 }
@@ -1075,6 +1075,25 @@
 
 .tasks-app .pj-ctl select:hover {
   border-color: var(--line);
+}
+
+/* Inline confirmation before deleting a category */
+.tasks-app .pj-confirm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--hink);
+}
+
+.tasks-app .pj-confirm button {
+  font-size: calc(12px * var(--scale));
+  padding: 2px 8px;
+}
+
+.tasks-app .pj-confirm .pj-danger {
+  border-color: var(--hline);
+  color: var(--hink);
 }
 
 .tasks-app .pj-edit {

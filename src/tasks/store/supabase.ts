@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Area, Day, Entry, Kind, Occurrence, OccurrenceStatus, Project, Snapshot } from '../types';
 import type { Change } from '../actions';
-import type { Store } from './store';
+import { AREA_IN_USE, type Store } from './store';
 
 // Row shapes as written to the database. user_id and created_at are filled
 // by column defaults and ignored on read.
@@ -121,6 +121,13 @@ export function supabaseStore(client: SupabaseClient): Store {
     async saveProjects(projects: Project[]): Promise<void> {
       if (projects.length === 0) return;
       await run(client.from('projects').upsert(projects.map(projectToRow)));
+    },
+
+    // The database also refuses (projects.area_id has no cascade); checking first gives a clear message.
+    async deleteArea(id: string): Promise<void> {
+      const used = await run<{ id: string }[]>(client.from('projects').select('id').eq('area_id', id).limit(1));
+      if (used && used.length > 0) throw new Error(AREA_IN_USE);
+      await run(client.from('areas').delete().eq('id', id));
     },
 
     // Same order as applyChange in actions.ts.

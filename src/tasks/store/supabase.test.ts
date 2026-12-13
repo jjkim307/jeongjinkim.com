@@ -128,6 +128,16 @@ function fakeClient(opts: { data?: Record<string, unknown[]>; failOn?: string } 
         calls.push({ table, op: 'or', args: [filter] });
         return b;
       },
+      eq(col: string, value: unknown) {
+        calls.push({ table, op: 'eq', args: [col, value] });
+        if (Array.isArray(rows)) rows = rows.filter((r) => (r as Record<string, unknown>)[col] === value);
+        return b;
+      },
+      limit(n: number) {
+        calls.push({ table, op: 'limit', args: [n] });
+        if (Array.isArray(rows)) rows = rows.slice(0, n);
+        return b;
+      },
       then(resolve: (v: unknown) => unknown, reject?: (e: unknown) => unknown) {
         return Promise.resolve(result(`${table}.${op}`, rows)).then(resolve, reject);
       },
@@ -272,6 +282,31 @@ describe('supabaseStore', () => {
   });
 });
 
+describe('supabaseStore.deleteArea', () => {
+  it('checks for projects in the area, then deletes the area by id', async () => {
+    const { client, calls } = fakeClient({ data: { projects: [projectToRow(PROJECT)] } });
+    await supabaseStore(client).deleteArea('a2');
+    expect(calls).toEqual([
+      { table: 'projects', op: 'select', args: ['id'] },
+      { table: 'projects', op: 'eq', args: ['area_id', 'a2'] },
+      { table: 'projects', op: 'limit', args: [1] },
+      { table: 'areas', op: 'delete', args: [] },
+      { table: 'areas', op: 'eq', args: ['id', 'a2'] },
+    ]);
+  });
+
+  it('rejects without deleting while a project references the area', async () => {
+    const { client, calls } = fakeClient({ data: { projects: [projectToRow(PROJECT)] } });
+    await expect(supabaseStore(client).deleteArea('a1')).rejects.toThrow('Category still has projects.');
+    expect(calls.some((c) => c.op === 'delete')).toBe(false);
+  });
+
+  it('rejects with the Supabase error message when the delete fails', async () => {
+    const { client } = fakeClient({ failOn: 'areas.delete' });
+    await expect(supabaseStore(client).deleteArea('a1')).rejects.toThrow('boom areas.delete');
+  });
+});
+
 describe('core migration', () => {
   const sql = readFileSync(resolve(__dirname, '../../../supabase/migrations/0001_core.sql'), 'utf8');
   const tables = ['areas', 'projects', 'entries', 'occurrences'];
@@ -281,6 +316,10 @@ describe('core migration', () => {
       expect(sql).toMatch(new RegExp(`create policy owner_only on ${t}\\s+to authenticated\\s+for all`));
       expect(sql).toContain(`revoke all on ${t} from anon;`);
     }
+  });
+
+  it('refuses to delete an area that projects still reference (no cascade)', () => {
+    expect(sql).toMatch(/area_id uuid not null references areas(,| on delete (restrict|no action))/);
   });
 });
 
