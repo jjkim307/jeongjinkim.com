@@ -65,7 +65,9 @@ describe('add panel', () => {
     await waitFor(() => expect(view.container.querySelector('[data-page="today"]')).not.toBeNull());
     return { store, ...view };
   }
-  const textField = () => screen.getByLabelText('Text') as HTMLInputElement;
+  // The visible text field (a hidden add form may stay mounted while an entry is edited).
+  const textField = () => screen.getByRole('textbox', { name: 'Text' }) as HTMLInputElement;
+  const wrap = (c: Element) => c.querySelector('.wrap') as HTMLElement;
 
   it('on a wide window with default prefs shows the add form in a side panel and no Add button', async () => {
     stubWidth(true);
@@ -92,8 +94,9 @@ describe('add panel', () => {
     const saved = (await store.load()).entries.find((e) => e.text === 'Sample reply from Paper B coauthor');
     expect(saved).toMatchObject({ projectId: 'demo-p2', kind: 'waiting', start: TODAY });
     expect(screen.getByRole('heading', { name: 'Add a task' })).toBeTruthy();
-    expect(textField().value).toBe('');
-    expect(document.activeElement).toBe(textField());
+    // The form resets once the save has gone through.
+    await waitFor(() => expect(textField().value).toBe(''));
+    await waitFor(() => expect(document.activeElement).toBe(textField()));
     expect((screen.getByRole('combobox', { name: 'Project' }) as HTMLSelectElement).value).toBe('demo-p2');
     expect(screen.getByRole('button', { name: 'Waiting' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('button', { name: 'Edit: Sample reply from Paper B coauthor' })).toBeTruthy();
@@ -162,6 +165,104 @@ describe('add panel', () => {
     await setWide(true);
     expect(screen.queryByRole('button', { name: 'Add' })).toBeNull();
     expect(screen.getByRole('heading', { name: 'Add a task' })).toBeTruthy();
+  });
+
+  it('widens the page only while the side panel shows', async () => {
+    const setWide = stubWidth(true);
+    const { container } = await renderApp();
+    expect(wrap(container).classList.contains('wide')).toBe(true);
+    // The top bar sits inside the same widened wrapper.
+    expect(container.querySelector('.wrap.wide > .bar')).not.toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Use Add button' }));
+    });
+    expect(wrap(container).classList.contains('wide')).toBe(false);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Use side panel' }));
+    });
+    expect(wrap(container).classList.contains('wide')).toBe(true);
+    await setWide(false);
+    expect(wrap(container).classList.contains('wide')).toBe(false);
+  });
+
+  it('keeps the normal width on the Projects tab', async () => {
+    stubWidth(true);
+    window.location.hash = '#projects';
+    const { container } = render(<App store={memoryStore(demoSnapshot(TODAY))} auth={demoAuth()} now={now} />);
+    await waitFor(() => expect(container.querySelector('[data-page="projects"]')).not.toBeNull());
+    expect(wrap(container).classList.contains('wide')).toBe(false);
+  });
+
+  it('hides the add mode switch on a narrow window', async () => {
+    const setWide = stubWidth(false);
+    await renderApp();
+    expect(screen.queryByRole('button', { name: 'Use Add button' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Use side panel' })).toBeNull();
+    await setWide(true);
+    expect(screen.getByRole('button', { name: 'Use Add button' })).toBeTruthy();
+  });
+
+  async function typeHalfTask() {
+    await act(async () => {
+      fireEvent.change(screen.getByRole('combobox', { name: 'Project' }), { target: { value: 'demo-p2' } });
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Waiting' }));
+    });
+    fireEvent.input(textField(), { target: { value: 'Half-typed sample' } });
+    fireEvent.input(screen.getByRole('textbox', { name: 'Note' }), { target: { value: 'Sample note' } });
+  }
+
+  function expectHalfTask() {
+    expect(screen.getByRole('heading', { name: 'Add a task' })).toBeTruthy();
+    expect(textField().value).toBe('Half-typed sample');
+    expect((screen.getByRole('textbox', { name: 'Note' }) as HTMLTextAreaElement).value).toBe('Sample note');
+    expect((screen.getByRole('combobox', { name: 'Project' }) as HTMLSelectElement).value).toBe('demo-p2');
+    expect(screen.getByRole('button', { name: 'Waiting' }).getAttribute('aria-pressed')).toBe('true');
+  }
+
+  it('keeps what was typed in the add form while an entry is edited and cancelled', async () => {
+    stubWidth(true);
+    await renderApp();
+    await typeHalfTask();
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Edit: Review Manuscript 1' })[0]);
+    });
+    expect(textField().value).toBe('Review Manuscript 1');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    });
+    expectHalfTask();
+  });
+
+  it('keeps what was typed in the add form while an entry is edited and saved', async () => {
+    stubWidth(true);
+    const { store } = await renderApp();
+    await typeHalfTask();
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Edit: Review Manuscript 1' })[0]);
+    });
+    fireEvent.input(textField(), { target: { value: 'Review Manuscript 1, revised' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    });
+    expect((await store.load()).entries.find((e) => e.id === 'demo-e8')!.text).toBe('Review Manuscript 1, revised');
+    expectHalfTask();
+  });
+
+  it('keeps the typed text when an add fails to save', async () => {
+    stubWidth(true);
+    const { store } = await renderApp();
+    await typeHalfTask();
+    store.failNext();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    });
+    await waitFor(() =>
+      expect(screen.getByText('Could not save. Check your connection and try again.')).toBeTruthy(),
+    );
+    expectHalfTask();
+    expect((await store.load()).entries.some((e) => e.text === 'Half-typed sample')).toBe(false);
   });
 });
 

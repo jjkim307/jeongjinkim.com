@@ -10,7 +10,7 @@ import { useTasks, type Tasks } from '../useTasks';
 import Login from './Login';
 import { TEXT_SCALES, readAddMode, readTextScale, writeAddMode, writeTextScale, type AddMode } from './prefs';
 import { ProjectsPage } from './ProjectsPage';
-import { TodayPage } from './TodayPage';
+import { TodayPage, useWide } from './TodayPage';
 
 const TIME_ZONE = 'America/Chicago';
 
@@ -71,6 +71,9 @@ function Shell({ store, auth, now, view }: { store: Store; auth: Auth; now?: () 
   const tasks = useTasks(store, TIME_ZONE, now);
   const [tab, setTab] = useState<Tab>(tabFromHash);
   const [addMode, setAddModeState] = useState<AddMode>(readAddMode);
+  const wide = useWide();
+  // The Today page with its side panel gets a wider page.
+  const sidePage = tab === 'today' && addMode === 'panel' && wide;
   const setAddMode = (mode: AddMode) => {
     setAddModeState(mode);
     writeAddMode(mode);
@@ -83,7 +86,7 @@ function Shell({ store, auth, now, view }: { store: Store; auth: Auth; now?: () 
   }, []);
 
   return (
-    <>
+    <div class={sidePage ? 'wrap wide' : 'wrap'}>
       <header class="bar">
         <b class="title">Tasks</b>
         <nav class="tabs">
@@ -99,7 +102,7 @@ function Shell({ store, auth, now, view }: { store: Store; auth: Auth; now?: () 
           </a>
         </nav>
         <span class="bar-tools">
-          {tab === 'today' && <AddModeToggle mode={addMode} onChange={setAddMode} />}
+          {tab === 'today' && wide && <AddModeToggle mode={addMode} onChange={setAddMode} />}
           <TextSize scale={view.scale} onChange={view.setScale} />
         </span>
         <span class="date">{formatLong(tasks.today)}</span>
@@ -109,15 +112,16 @@ function Shell({ store, auth, now, view }: { store: Store; auth: Auth; now?: () 
       </header>
       <ErrorBanner error={tasks.error} onDismiss={tasks.dismissError} />
       {tasks.snapshot ? <Page tab={tab} tasks={tasks} addMode={addMode} /> : !tasks.error && <p class="quiet">Loading</p>}
-    </>
+    </div>
   );
 }
 
 function Gate({ store, auth, now, view }: { store: Store; auth: Auth; now?: () => Date; view: View }) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   useEffect(() => auth.onChange(setSignedIn), [auth]);
-  if (signedIn === null) return <p class="quiet">Loading</p>;
-  if (!signedIn) return <Login auth={auth} />;
+  // The signed-in Shell draws its own page wrapper, which can widen.
+  if (signedIn === null) return <div class="wrap"><p class="quiet">Loading</p></div>;
+  if (!signedIn) return <div class="wrap"><Login auth={auth} /></div>;
   return <Shell store={store} auth={auth} now={now} view={view} />;
 }
 
@@ -139,13 +143,13 @@ export default function App(props: { store?: Store; auth?: Auth; now?: () => Dat
   const view: View = { scale, setScale };
   return (
     <div class="tasks-app" style={{ '--scale': String(scale) }}>
-      <div class="wrap">
-        {deps ? (
-          <Gate store={deps.store} auth={deps.auth} now={props.now} view={view} />
-        ) : (
+      {deps ? (
+        <Gate store={deps.store} auth={deps.auth} now={props.now} view={view} />
+      ) : (
+        <div class="wrap">
           <p class="quiet">Tasks is not set up yet.</p>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

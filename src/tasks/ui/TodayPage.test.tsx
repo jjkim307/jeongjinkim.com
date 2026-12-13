@@ -6,6 +6,7 @@ import { sampleSnapshot, seriesSnapshot } from '../fixtures';
 import { memoryStore } from '../store/memory';
 import type { Snapshot } from '../types';
 import { useTasks } from '../useTasks';
+import type { AddMode } from './prefs';
 import { TodayPage } from './TodayPage';
 
 // 18:00 UTC is midday in America/Chicago on the same day.
@@ -14,13 +15,15 @@ const TODAY = '2026-12-13';
 
 afterEach(() => {
   cleanup();
+  // Back to jsdom's own matchMedia.
+  delete (window as { matchMedia?: unknown }).matchMedia;
 });
 
-async function setup(snapshot: Snapshot = sampleSnapshot(), today: string = TODAY) {
+async function setup(snapshot: Snapshot = sampleSnapshot(), today: string = TODAY, addMode?: AddMode) {
   const store = memoryStore(snapshot);
   function Harness() {
     const tasks = useTasks(store, 'America/Chicago', at(today));
-    return <TodayPage tasks={tasks} />;
+    return <TodayPage tasks={tasks} addMode={addMode} />;
   }
   const view = render(<Harness />);
   await waitFor(() => expect(screen.getByRole('heading', { name: 'To do today' })).toBeTruthy());
@@ -218,5 +221,24 @@ describe('TodayPage', () => {
     await click(container.querySelector('.tl .b[data-entry="coauthor"]')!);
     expect(container.querySelector('.panel')).not.toBeNull();
     expect(screen.getByDisplayValue('Sample coauthor')).toBeTruthy();
+  });
+
+  it('with addMode="panel" on a wide window shows the side panel and no Add button', async () => {
+    window.matchMedia = ((query: string) => ({
+      media: query,
+      matches: query === '(min-width: 1000px)',
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    await setup(sampleSnapshot(), TODAY, 'panel');
+    expect(screen.getByRole('heading', { name: 'Add a task' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add' })).toBeNull();
+  });
+
+  it('with addMode="panel" and no matchMedia at all, keeps the Add button', async () => {
+    Object.defineProperty(window, 'matchMedia', { value: undefined, configurable: true, writable: true });
+    await setup(sampleSnapshot(), TODAY, 'panel');
+    expect(screen.getByRole('button', { name: 'Add' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Add a task' })).toBeNull();
   });
 });

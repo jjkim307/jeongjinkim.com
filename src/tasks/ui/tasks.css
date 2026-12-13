@@ -39,6 +39,11 @@
   padding: 16px 20px;
 }
 
+/* Today with the side panel showing: a wider page, top bar included */
+.tasks-app .wrap.wide {
+  max-width: min(1400px, calc(100vw - 48px));
+}
+
 .tasks-app button {
   font: inherit;
   color: inherit;

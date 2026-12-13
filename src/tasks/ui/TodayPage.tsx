@@ -24,7 +24,7 @@ function wideQuery(): MediaQueryList | null {
 }
 
 /** True while the window is at least 1000 px wide; false where matchMedia is missing. */
-function useWide(): boolean {
+export function useWide(): boolean {
   const [wide, setWide] = useState(() => wideQuery()?.matches ?? false);
   useEffect(() => {
     const mq = wideQuery();
@@ -50,6 +50,8 @@ export function TodayPage({ tasks, addMode = 'button' }: { tasks: Tasks; addMode
   const [panel, setPanel] = useState<Panel>(null);
   const [pending, setPending] = useState<Pending>(null);
   const [seed, setSeed] = useState<AddSeed>({ n: 0, projectId: null, kind: 'todo' });
+  // An add is being saved; a second Save meanwhile would add the task twice.
+  const adding = useRef(false);
   const wide = useWide();
   const side = addMode === 'panel' && wide;
   const followRef = useRef<HTMLInputElement>(null);
@@ -167,13 +169,14 @@ export function TodayPage({ tasks, addMode = 'button' }: { tasks: Tasks; addMode
     );
   }
 
-  // Side panel: the add form, or the entry being edited until Save or Cancel.
+  // Side panel: the add form, or the entry being edited until Save or Cancel. The add form stays
+  // mounted (hidden) while an entry is edited, so what was typed in it is still there afterwards.
   function sidePanel() {
     const editing = panel?.entry ? panel : null;
     return (
       <aside class="side" aria-labelledby="side-head">
         <h2 id="side-head">{editing ? 'Edit task' : 'Add a task'}</h2>
-        {editing ? (
+        {editing && (
           <EntryForm key={editing.key} snapshot={s!} today={today} entry={editing.entry}
             occurrenceDay={editing.occurrenceDay}
             onSubmit={(c) => {
@@ -181,16 +184,24 @@ export function TodayPage({ tasks, addMode = 'button' }: { tasks: Tasks; addMode
               void tasks.change(c);
             }}
             onCancel={() => setPanel(null)} />
-        ) : (
+        )}
+        <div hidden={!!editing}>
           <EntryForm key={`new-${seed.n}`} snapshot={s!} today={today} focusText={seed.n > 0}
             start={{ projectId: seed.projectId, kind: seed.kind }}
-            onSubmit={(c) => {
+            onSubmit={async (c) => {
+              if (adding.current) return;
+              adding.current = true;
+              const ok = await tasks.change(c);
+              adding.current = false;
+              // Start a fresh form only once the task is saved; on failure the typed text stays.
+              if (!ok) return;
               const added = c.entries?.[0];
-              setSeed({ n: seed.n + 1, projectId: added?.projectId ?? null, kind: added?.kind ?? 'todo' });
-              void tasks.change(c);
+              setSeed((prev) => ({
+                n: prev.n + 1, projectId: added?.projectId ?? null, kind: added?.kind ?? 'todo',
+              }));
             }}
-            onCancel={() => setSeed({ ...seed, n: seed.n + 1 })} />
-        )}
+            onCancel={() => setSeed((prev) => ({ ...prev, n: prev.n + 1 }))} />
+        </div>
       </aside>
     );
   }

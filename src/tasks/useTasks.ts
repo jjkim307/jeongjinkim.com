@@ -13,10 +13,11 @@ export interface Tasks {
   today: Day;
   error: string | null; // last save or load error; cleared by dismissError
   dismissError(): void;
-  change(c: Change): Promise<void>; // optimistic: apply locally, save; on failure set error and reload from the store
-  saveProjects(p: Project[]): Promise<void>; // same pattern
-  saveAreas(a: Area[]): Promise<void>;
-  deleteArea(id: string): Promise<void>; // removes the area and renumbers the others; same pattern
+  // Optimistic: apply locally, save; on failure set error and reload from the store. Resolves true once saved.
+  change(c: Change): Promise<boolean>;
+  saveProjects(p: Project[]): Promise<boolean>; // same pattern
+  saveAreas(a: Area[]): Promise<boolean>;
+  deleteArea(id: string): Promise<boolean>; // removes the area and renumbers the others; same pattern
 }
 
 function upsert<T extends { id: string }>(rows: T[], incoming: T[]): T[] {
@@ -92,9 +93,9 @@ export function useTasks(
   // store holds (plus edits still queued); if that reload fails too, fall
   // back to the snapshot from before this change.
   const optimistic = useCallback(
-    (next: (s: Snapshot) => Snapshot, save: () => Promise<void>): Promise<void> => {
+    (next: (s: Snapshot) => Snapshot, save: () => Promise<void>): Promise<boolean> => {
       const before = current.current;
-      if (!before) return Promise.resolve();
+      if (!before) return Promise.resolve(false);
       setSnapshot(next(before));
       pending.current.push(next);
       const settle = () => {
@@ -105,6 +106,7 @@ export function useTasks(
         try {
           await save();
           settle();
+          return true;
         } catch {
           settle();
           setError(SAVE_ERROR);
@@ -115,9 +117,10 @@ export function useTasks(
             // Reload failed: keep the pre-change snapshot and the error.
           }
           setSnapshot(reapply(base));
+          return false;
         }
       });
-      queue.current = run;
+      queue.current = run.then(() => undefined);
       return run;
     },
     [setSnapshot, store],
