@@ -9,10 +9,10 @@ const MODE_KEY = 'tasks.addMode';
 export type AddMode = 'panel' | 'button';
 
 /** Text size steps, smallest to largest. */
-export const TEXT_SCALES: readonly number[] = [0.9, 1, 1.15, 1.3, 1.45];
+export const TEXT_SCALES: readonly number[] = [0.9, 1, 1.075, 1.15, 1.3, 1.45];
 
 /** The step used until the user picks another. */
-export const DEFAULT_SCALE = 1.15;
+export const DEFAULT_SCALE = 1.075;
 
 function read(key: string): string | null {
   try {

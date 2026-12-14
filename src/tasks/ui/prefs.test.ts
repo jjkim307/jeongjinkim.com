@@ -11,9 +11,9 @@ afterEach(() => {
 });
 
 describe('text size preference', () => {
-  it('has five steps and defaults to 1.15', () => {
-    expect(TEXT_SCALES).toEqual([0.9, 1, 1.15, 1.3, 1.45]);
-    expect(readTextScale()).toBe(1.15);
+  it('has six steps and defaults to 1.075', () => {
+    expect(TEXT_SCALES).toEqual([0.9, 1, 1.075, 1.15, 1.3, 1.45]);
+    expect(readTextScale()).toBe(1.075);
   });
 
   it('writes under tasks.textScale and reads it back', () => {
@@ -25,7 +25,7 @@ describe('text size preference', () => {
   it('treats an invalid stored value as the default', () => {
     for (const bad of ['', 'big', '2', '0', 'NaN']) {
       localStorage.setItem('tasks.textScale', bad);
-      expect(readTextScale()).toBe(1.15);
+      expect(readTextScale()).toBe(1.075);
     }
   });
 
@@ -36,7 +36,7 @@ describe('text size preference', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('denied');
     });
-    expect(readTextScale()).toBe(1.15);
+    expect(readTextScale()).toBe(1.075);
     expect(() => writeTextScale(1.3)).not.toThrow();
   });
 
@@ -44,7 +44,7 @@ describe('text size preference', () => {
     vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
       throw new Error('denied');
     });
-    expect(readTextScale()).toBe(1.15);
+    expect(readTextScale()).toBe(1.075);
     expect(() => writeTextScale(0.9)).not.toThrow();
     expect(readAddMode()).toBe('panel');
     expect(() => writeAddMode('button')).not.toThrow();

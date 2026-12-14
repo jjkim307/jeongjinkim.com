@@ -279,7 +279,7 @@ describe('text size', () => {
 
   it('starts at the default step with A- and A+ in the top bar; the date is the page heading below it', async () => {
     const { container } = await renderApp();
-    expect(scaleOf(container)).toBe('1.15');
+    expect(scaleOf(container)).toBe('1.075');
     expect(smaller().textContent).toBe('A-');
     expect(larger().textContent).toBe('A+');
     const date = screen.getByText('Tuesday, December 15');
@@ -291,11 +291,13 @@ describe('text size', () => {
   it('each button moves one step and stores it; the ends disable their button', async () => {
     const { container } = await renderApp();
     fireEvent.click(larger());
-    expect(scaleOf(container)).toBe('1.3');
-    expect(localStorage.getItem('tasks.textScale')).toBe('1.3');
+    expect(scaleOf(container)).toBe('1.15');
+    expect(localStorage.getItem('tasks.textScale')).toBe('1.15');
+    fireEvent.click(larger());
     fireEvent.click(larger());
     expect(scaleOf(container)).toBe('1.45');
     expect(larger().disabled).toBe(true);
+    fireEvent.click(smaller());
     fireEvent.click(smaller());
     fireEvent.click(smaller());
     fireEvent.click(smaller());
@@ -316,7 +318,7 @@ describe('text size', () => {
   it('an invalid stored step gives the default', async () => {
     localStorage.setItem('tasks.textScale', '7');
     const { container } = await renderApp();
-    expect(scaleOf(container)).toBe('1.15');
+    expect(scaleOf(container)).toBe('1.075');
   });
 });
 
