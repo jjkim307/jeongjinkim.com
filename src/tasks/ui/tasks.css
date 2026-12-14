@@ -1,0 +1,1269 @@
+/* Tasks app. Every selector is scoped under .tasks-app so the rest of the site is untouched.
+   Look: a planner page in the website's own type (Source Serif 4 for headings and names,
+   Inter for controls) and its warm ink and rules. Blue marks to-dos, orange marks hard deadlines. */
+
+.tasks-app {
+  --bg: #fff;
+  --ink: #2b2723;
+  --mute: #736b61;
+  --faint: #b3aba0;
+  --line: #ebe6de;
+  --rule: #d8d1c6;
+  --soft: #f7f4ef;
+  --do: #2d5b86;
+  --doink: #fff;
+  --w1: #e3ddd3;
+  --w2: #f3efe8;
+  --wink: #5c554c;
+  --dl: #b54708;
+  --hbg: #fcf3ec;
+  --hline: #ecc9ae;
+  --hink: #9c3d05;
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --r: 3px;
+  /* Text size multiplier, set inline by the text size control. */
+  --scale: 1;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: calc(14px * var(--scale));
+  line-height: 1.5;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tasks-app *,
+.tasks-app *::before,
+.tasks-app *::after {
+  box-sizing: border-box;
+}
+
+.tasks-app .wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 18px 28px 48px;
+}
+
+/* Today with the side panel showing: a wider page, top bar included */
+.tasks-app .wrap.wide {
+  max-width: min(1400px, calc(100vw - 48px));
+}
+
+/* Buttons are quiet text by default; the few that commit something are filled (see .add, .ef-primary). */
+.tasks-app button {
+  font: inherit;
+  color: var(--mute);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--r);
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.tasks-app button:hover {
+  color: var(--ink);
+  background: var(--soft);
+}
+
+.tasks-app button:focus-visible,
+.tasks-app a:focus-visible,
+.tasks-app input:focus-visible,
+.tasks-app select:focus-visible,
+.tasks-app textarea:focus-visible {
+  outline: 2px solid var(--do);
+  outline-offset: 1px;
+}
+
+.tasks-app .quiet {
+  color: var(--mute);
+}
+
+/* Top bar */
+.tasks-app .bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 22px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tasks-app .bar .title {
+  font-family: var(--serif);
+  font-size: calc(17px * var(--scale));
+  font-weight: 600;
+}
+
+.tasks-app .tabs {
+  display: flex;
+  gap: 18px;
+}
+
+.tasks-app .tab {
+  color: var(--mute);
+  text-decoration: none;
+  padding: 2px 0;
+}
+
+.tasks-app .tab:hover {
+  color: var(--ink);
+}
+
+.tasks-app .tab.on {
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--ink);
+}
+
+/* The page heading: the day, set large in the serif, like the head of a planner page */
+.tasks-app .day {
+  font-family: var(--serif);
+  font-size: calc(34px * var(--scale));
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  margin: 26px 0 24px;
+}
+
+/* Top bar tools: add mode switch and text size, pushed right */
+.tasks-app .bar-tools {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-left: auto;
+}
+
+/* Text size control: A- in a smaller font than A+ */
+.tasks-app .textsize {
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+}
+
+.tasks-app .textsize button {
+  padding: 1px 6px;
+  line-height: 1.2;
+}
+
+.tasks-app .textsize .ts-down {
+  font-size: calc(12px * var(--scale));
+}
+
+.tasks-app .textsize .ts-up {
+  font-size: calc(16px * var(--scale));
+}
+
+.tasks-app .textsize button:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+.tasks-app .textsize button:disabled:hover {
+  background: none;
+}
+
+/* Error banner */
+.tasks-app .banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-left: 3px solid var(--dl);
+  background: var(--hbg);
+  color: var(--hink);
+  padding: 8px 12px;
+  margin-top: 16px;
+}
+
+.tasks-app .banner button {
+  margin-left: auto;
+  color: var(--hink);
+}
+
+/* Sign-in form */
+.tasks-app .login {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 320px;
+  margin: 72px auto 0;
+}
+
+.tasks-app .login h1 {
+  font-family: var(--serif);
+  font-size: calc(28px * var(--scale));
+  font-weight: 500;
+  margin: 0 0 8px;
+}
+
+.tasks-app .login label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 500;
+}
+
+.tasks-app .login input {
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  padding: 7px 9px;
+}
+
+.tasks-app .login button {
+  background: var(--do);
+  color: var(--doink);
+  font-weight: 500;
+  padding: 7px 14px;
+}
+
+.tasks-app .login button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.tasks-app .login-error {
+  color: var(--hink);
+  margin: 0;
+}
+
+/* Date picker: trigger button plus a pop-up month calendar */
+.tasks-app .dp {
+  position: relative;
+  display: inline-block;
+}
+
+.tasks-app .dp-trigger,
+.tasks-app .dp > button:first-child {
+  color: var(--ink);
+  border-color: var(--rule);
+  font-variant-numeric: tabular-nums;
+}
+
+.tasks-app .dp-pop {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  width: calc(236px * var(--scale));
+  padding: 10px;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(43, 39, 35, 0.1);
+}
+
+.tasks-app .dp-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.tasks-app .dp-month {
+  font-family: var(--serif);
+  font-weight: 600;
+}
+
+.tasks-app .dp-step {
+  padding: 0 8px;
+}
+
+.tasks-app .dp-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+
+.tasks-app .dp-head {
+  font-size: calc(11.5px * var(--scale));
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+.tasks-app .dp-head abbr {
+  text-decoration: none;
+}
+
+.tasks-app .dp-grid > :first-child,
+.tasks-app .dp-grid > :last-child {
+  color: var(--mute);
+}
+
+.tasks-app .dp-day {
+  color: var(--ink);
+  padding: 3px 0;
+  font-size: calc(13px * var(--scale));
+  font-variant-numeric: tabular-nums;
+}
+
+.tasks-app .dp-day.today {
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--ink);
+}
+
+.tasks-app .dp-grid > .dp-day.sel {
+  background: var(--do);
+  color: var(--doink);
+}
+
+.tasks-app .dp-day:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+.tasks-app .dp-day:disabled:hover {
+  background: none;
+}
+
+.tasks-app .dp-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 14px;
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+.tasks-app .dp-text {
+  padding: 0;
+  color: var(--do);
+}
+
+.tasks-app .dp-text:hover {
+  background: none;
+  color: var(--do);
+  text-decoration: underline;
+}
+
+.tasks-app .dp-text:disabled {
+  color: var(--faint);
+  cursor: default;
+  text-decoration: none;
+}
+
+/* Entry form: add or edit a to-do, waiting item, or date */
+.tasks-app .ef {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tasks-app .ef-kinds {
+  display: flex;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tasks-app .ef-kind {
+  padding: 4px 0 6px;
+  border-radius: 0;
+}
+
+.tasks-app .ef-kind:hover {
+  background: none;
+}
+
+.tasks-app .ef-kind.on {
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--ink);
+}
+
+.tasks-app .ef-days {
+  display: flex;
+  gap: 3px;
+}
+
+.tasks-app .ef-day {
+  width: calc(30px * var(--scale));
+  padding: 3px 0;
+  color: var(--ink);
+  border-color: var(--rule);
+}
+
+.tasks-app .ef-day.on,
+.tasks-app .ef-day.on:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+  font-weight: 600;
+}
+
+.tasks-app .ef-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 18px;
+  align-items: start;
+}
+
+.tasks-app .ef-wide {
+  grid-column: 1 / -1;
+}
+
+.tasks-app .ef-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tasks-app .ef-field > span {
+  font-size: calc(13px * var(--scale));
+  font-weight: 500;
+}
+
+.tasks-app .ef input[type='text'],
+.tasks-app .ef input[type='time'],
+.tasks-app .ef select,
+.tasks-app .ef textarea {
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  padding: 6px 8px;
+  width: 100%;
+}
+
+.tasks-app .ef textarea {
+  resize: vertical;
+}
+
+.tasks-app .ef-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: calc(24px * var(--scale));
+}
+
+.tasks-app .ef-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tasks-app .ef-repeat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.tasks-app .ef-error {
+  color: var(--hink);
+  background: var(--hbg);
+  border-left: 3px solid var(--dl);
+  padding: 6px 10px;
+  margin: 0;
+}
+
+.tasks-app .ef-actions,
+.tasks-app .ef-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tasks-app .ef-primary,
+.tasks-app .ef-primary:hover {
+  background: var(--do);
+  color: var(--doink);
+  font-weight: 500;
+  padding: 5px 16px;
+}
+
+.tasks-app .ef-primary:hover {
+  filter: brightness(1.1);
+}
+
+.tasks-app .ef-delete {
+  margin-left: auto;
+  color: var(--hink);
+}
+
+.tasks-app .ef-delete:hover {
+  background: none;
+  color: var(--hink);
+  text-decoration: underline;
+}
+
+.tasks-app .ef-danger {
+  border-color: var(--hline);
+  color: var(--hink);
+}
+
+@media (max-width: 699px) {
+  .tasks-app .ef-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tasks-app .ef-checks {
+    padding-top: 0;
+  }
+}
+
+/* Section headings, shared by Today, the timeline, the side panel, and Projects */
+.tasks-app .today h2,
+.tasks-app .pj-head h2 {
+  margin: 0 0 8px;
+  font-family: var(--serif);
+  font-size: calc(18px * var(--scale));
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+/* Today: add button, hard deadlines, to-do and waiting columns */
+.tasks-app .today ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tasks-app .today-add {
+  display: flex;
+  justify-content: flex-end;
+  margin: -6px 0 26px;
+}
+
+.tasks-app .today .add,
+.tasks-app .today .add:hover {
+  background: var(--do);
+  color: var(--doink);
+  font-weight: 500;
+  padding: 5px 16px;
+}
+
+.tasks-app .today .add:hover {
+  filter: brightness(1.1);
+}
+
+.tasks-app .today .panel {
+  background: var(--soft);
+  padding: 16px 18px;
+  margin-bottom: 30px;
+}
+
+.tasks-app .today .p {
+  color: var(--mute);
+  font-size: calc(12.5px * var(--scale));
+}
+
+/* Project and date sit in their own columns rather than being joined into one string */
+.tasks-app .today .meta {
+  display: flex;
+  gap: 16px;
+  white-space: nowrap;
+}
+
+/* When space runs short the project name shortens with an ellipsis; the date never clips */
+.tasks-app .today .meta > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tasks-app .today .meta .md {
+  flex: none;
+  min-width: 5.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.tasks-app .today .text {
+  color: var(--ink);
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.tasks-app .today .text:hover {
+  background: none;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 3px;
+}
+
+/* Checkboxes: a drawn square that fills with ink and a white tick */
+.tasks-app .today .box {
+  appearance: none;
+  width: calc(15px * var(--scale));
+  height: calc(15px * var(--scale));
+  margin: 3px 0 0;
+  border: 1.5px solid var(--mute);
+  border-radius: 2px;
+  background: #fff;
+  flex: none;
+  cursor: pointer;
+}
+
+.tasks-app .today .box:hover {
+  border-color: var(--ink);
+}
+
+.tasks-app .today .box:checked {
+  background: var(--mute) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 85% no-repeat;
+  border-color: var(--mute);
+}
+
+.tasks-app .today .box-gap {
+  width: calc(15px * var(--scale));
+  flex: none;
+}
+
+/* Hard deadlines: no box, just the countdown in orange figures at the head of each line */
+.tasks-app .hard {
+  margin-bottom: 34px;
+}
+
+.tasks-app .hard li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.tasks-app .hard li:first-child {
+  border-top: 2px solid var(--dl);
+}
+
+.tasks-app .hard .box {
+  border-color: var(--dl);
+}
+
+.tasks-app .hard-when {
+  color: var(--dl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  width: calc(112px * var(--scale));
+  flex: none;
+}
+
+.tasks-app .hard .p {
+  margin-left: auto;
+}
+
+.tasks-app .two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 44px;
+  margin-bottom: 40px;
+}
+
+.tasks-app .two > * {
+  min-width: 0;
+}
+
+.tasks-app .two h2 {
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--ink);
+  margin-bottom: 0;
+}
+
+.tasks-app .two .quiet {
+  margin: 10px 0 0;
+}
+
+.tasks-app .today .todo {
+  display: flex;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.tasks-app .today .time {
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+  margin-right: 8px;
+}
+
+.tasks-app .today .missed {
+  color: var(--dl);
+  margin-left: 8px;
+  font-size: calc(12.5px * var(--scale));
+}
+
+.tasks-app .today .todo.done .text {
+  color: var(--mute);
+  text-decoration: line-through;
+  text-decoration-color: var(--mute);
+}
+
+.tasks-app .today .wait {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--mute);
+}
+
+.tasks-app .today .wait .text {
+  color: var(--mute);
+}
+
+.tasks-app .today .wait-main {
+  display: flex;
+  gap: 12px;
+}
+
+.tasks-app .today .wait-main .text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tasks-app .today .wait-main .p {
+  margin-left: auto;
+  min-width: 0;
+}
+
+.tasks-app .today .wait.due .text {
+  color: var(--ink);
+}
+
+.tasks-app .today .wait-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 4px 0 0;
+}
+
+.tasks-app .today .wait-actions button {
+  color: var(--do);
+  padding: 1px 0;
+}
+
+.tasks-app .today .wait-actions button:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+.tasks-app .today .wait-actions input[type='text'] {
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  padding: 4px 8px;
+  flex: 1;
+  min-width: 160px;
+}
+
+/* Today with the side panel (1000 px and up): page on the left, add or edit form on the right */
+.tasks-app .today-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 40px;
+  align-items: start;
+}
+
+.tasks-app .today-main {
+  min-width: 0;
+}
+
+.tasks-app .side {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+  padding: 2px 2px 8px 28px;
+}
+
+.tasks-app .today .side h2 {
+  margin-bottom: 12px;
+}
+
+.tasks-app .side .ef-grid {
+  grid-template-columns: 1fr;
+}
+
+.tasks-app .side .ef-checks {
+  padding-top: 0;
+}
+
+/* Keep the calendar pop-up inside the 320 px panel at the largest text size. */
+.tasks-app .side .dp-pop {
+  width: min(calc(236px * var(--scale)), 270px);
+}
+
+@media (max-width: 699px) {
+  .tasks-app .wrap {
+    padding: 14px 16px 40px;
+  }
+
+  .tasks-app .day {
+    font-size: calc(28px * var(--scale));
+    margin: 20px 0 16px;
+  }
+
+  .tasks-app .two {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+}
+
+/* Timeline: projects as rows, days as columns, entries as bars */
+.tasks-app .timeline {
+  margin-top: 6px;
+}
+
+.tasks-app .tl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 14px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--ink);
+  margin-bottom: 0;
+}
+
+.tasks-app .today .tl-head h2 {
+  margin: 0;
+}
+
+.tasks-app .tl-ctl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.tasks-app .tl-ctl button {
+  font-size: calc(12.5px * var(--scale));
+  padding: 2px 7px;
+}
+
+.tasks-app .tl-ctl button.on {
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--ink);
+  border-radius: 0;
+}
+
+.tasks-app .tl-ctl button.on:hover {
+  background: none;
+}
+
+.tasks-app .tl-sep {
+  width: 10px;
+}
+
+.tasks-app .tl-scroll {
+  overflow-x: auto;
+}
+
+.tasks-app .tl {
+  display: grid;
+  grid-auto-rows: minmax(calc(28px * var(--scale)), auto);
+  align-items: center;
+}
+
+.tasks-app .tl .h {
+  align-self: stretch;
+  font-size: calc(11.5px * var(--scale));
+  font-variant-numeric: tabular-nums;
+  color: var(--mute);
+  text-align: center;
+  white-space: nowrap;
+  padding: 6px 0 5px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.tasks-app .tl .h.w {
+  background: #faf8f5;
+}
+
+.tasks-app .tl .h.t {
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--ink);
+}
+
+/* Semester: only week starts are labelled; the label runs past its narrow column. */
+.tasks-app .tl.semester .h {
+  overflow: visible;
+  text-align: left;
+}
+
+.tasks-app .tl.semester .h.wk {
+  border-left: 1px solid var(--rule);
+  padding-left: 3px;
+}
+
+.tasks-app .tl .corner {
+  align-self: stretch;
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  background: var(--bg);
+  border-bottom: 1px solid var(--rule);
+}
+
+.tasks-app .tl .tint {
+  align-self: stretch;
+}
+
+.tasks-app .tl .tint.w {
+  background: #faf8f5;
+}
+
+/* Today's column: a faint blue wash with a hairline at its left edge */
+.tasks-app .tl .tint.t {
+  background: rgba(45, 91, 134, 0.06);
+  box-shadow: inset 1px 0 0 rgba(45, 91, 134, 0.35);
+}
+
+.tasks-app .tl .line {
+  align-self: stretch;
+  border-bottom: 1px solid var(--line);
+}
+
+.tasks-app .tl .area {
+  align-self: end;
+  padding: 16px 0 3px;
+  font-family: var(--serif);
+  font-size: calc(14px * var(--scale));
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tasks-app .tl .area span {
+  position: sticky;
+  left: 0;
+}
+
+.tasks-app .tl .n {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--bg);
+  font-size: calc(12.5px * var(--scale));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tasks-app .tl .b {
+  position: relative;
+  z-index: 1;
+  display: block;
+  min-height: calc(20px * var(--scale));
+  margin: 3px 1px;
+  min-width: 0;
+  border: none;
+  border-radius: 2px;
+  padding: 0 6px;
+  font-size: calc(11.5px * var(--scale));
+  font-weight: 500;
+  line-height: calc(20px * var(--scale));
+  text-align: left;
+  overflow: hidden;
+}
+
+.tasks-app .tl .b .lab {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tasks-app .tl .b.cs {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  margin-left: 0;
+}
+
+.tasks-app .tl .b.ce {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  margin-right: 0;
+}
+
+.tasks-app .tl .b.do,
+.tasks-app .tl .b.do:hover {
+  background: var(--do);
+  color: var(--doink);
+}
+
+.tasks-app .tl .b.wt,
+.tasks-app .tl .b.wt:hover {
+  background: repeating-linear-gradient(135deg, var(--w1) 0 5px, var(--w2) 5px 10px);
+  color: var(--wink);
+}
+
+.tasks-app .tl .b.dt,
+.tasks-app .tl .b.dt:hover {
+  background: #fff;
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  line-height: calc(17px * var(--scale));
+  text-align: center;
+}
+
+.tasks-app .tl .b.dl,
+.tasks-app .tl .b.dl:hover {
+  background: var(--dl);
+  color: var(--doink);
+  font-weight: 600;
+  text-align: center;
+  padding: 0 2px;
+}
+
+/* A deadline label that does not fit is kept for measuring but hidden behind "due". */
+.tasks-app .tl .b.dl.short .lab {
+  position: absolute;
+  visibility: hidden;
+}
+
+.tasks-app .tl .b.done {
+  opacity: 0.4;
+}
+
+.tasks-app .tl .b:hover {
+  filter: brightness(1.08);
+}
+
+.tasks-app .tl .b.dragging {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.tasks-app .tl .grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.tasks-app .tl .grip.gl {
+  left: 0;
+}
+
+.tasks-app .tl .grip.gr {
+  right: 0;
+}
+
+.tasks-app .tl-legend {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 12px 0 0;
+  font-size: calc(12px * var(--scale));
+  color: var(--mute);
+}
+
+.tasks-app .tl-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tasks-app .tl-legend .sw {
+  display: inline-block;
+  width: 18px;
+  height: 10px;
+  border-radius: 1px;
+}
+
+.tasks-app .tl-legend .sw.do {
+  background: var(--do);
+}
+
+.tasks-app .tl-legend .sw.wt {
+  background: repeating-linear-gradient(135deg, var(--w1) 0 4px, var(--w2) 4px 8px);
+}
+
+.tasks-app .tl-legend .sw.dl {
+  background: var(--dl);
+}
+
+.tasks-app .tl-legend .sw.dt {
+  background: #fff;
+  border: 1.5px solid var(--ink);
+}
+
+/* Projects: categories (areas in code) as sections, projects as rows with quiet controls at the right */
+.tasks-app .projects {
+  max-width: 720px;
+}
+
+.tasks-app .projects ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tasks-app .pj-toggle {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  color: var(--mute);
+  margin: 0 0 18px;
+}
+
+.tasks-app .pj-area {
+  margin-bottom: 30px;
+}
+
+.tasks-app .pj-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: calc(28px * var(--scale));
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.tasks-app .pj-head h2 {
+  margin: 0;
+}
+
+.tasks-app .pj-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.tasks-app .pj-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: calc(38px * var(--scale));
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.tasks-app .pj-name {
+  font-family: var(--serif);
+  font-size: calc(15px * var(--scale));
+}
+
+.tasks-app .pj-row.archived .pj-name {
+  color: var(--mute);
+  font-style: italic;
+}
+
+.tasks-app .pj-count {
+  color: var(--mute);
+  font-size: calc(12.5px * var(--scale));
+  font-variant-numeric: tabular-nums;
+}
+
+.tasks-app .pj-ctl {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-left: auto;
+}
+
+.tasks-app .pj-ctl button,
+.tasks-app .pj-text {
+  font-size: calc(12.5px * var(--scale));
+  padding: 2px 6px;
+}
+
+.tasks-app .pj-ctl button:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+.tasks-app .pj-ctl button:disabled:hover {
+  background: none;
+  color: var(--faint);
+}
+
+.tasks-app .pj-ctl select {
+  font: inherit;
+  font-size: calc(12.5px * var(--scale));
+  color: var(--mute);
+  background: #fff;
+  border: 1px solid transparent;
+  border-radius: var(--r);
+  padding: 1px 2px;
+}
+
+.tasks-app .pj-ctl select:hover {
+  border-color: var(--rule);
+  color: var(--ink);
+}
+
+/* Inline confirmation before deleting a category */
+.tasks-app .pj-confirm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--hink);
+}
+
+.tasks-app .pj-confirm button {
+  font-size: calc(12.5px * var(--scale));
+  padding: 2px 8px;
+}
+
+.tasks-app .pj-confirm .pj-danger {
+  border-color: var(--hline);
+  color: var(--hink);
+}
+
+.tasks-app .pj-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+
+.tasks-app .pj-edit input[type='text'] {
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  padding: 4px 8px;
+  flex: 1;
+  min-width: 160px;
+}
+
+.tasks-app .pj-error {
+  color: var(--hink);
+  flex-basis: 100%;
+}
+
+.tasks-app .pj-add {
+  padding: 6px 0;
+}
+
+.tasks-app .pj-add .pj-text,
+.tasks-app .pj-add-area .pj-text {
+  padding-left: 0;
+  color: var(--do);
+}
+
+.tasks-app .pj-add .pj-text:hover,
+.tasks-app .pj-add-area .pj-text:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+.tasks-app .pj-add-area {
+  margin-top: 4px;
+}

@@ -7,10 +7,20 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "og": "python3 scripts/make_og_card.py"
+    "og": "python3 scripts/make_og_card.py",
+    "test": "vitest run"
   },
   "dependencies": {
+    "@astrojs/preact": "^3.5.4",
     "@astrojs/sitemap": "^3.2.1",
-    "astro": "^4.15.0"
+    "@supabase/supabase-js": "^2.120.0",
+    "astro": "^4.15.0",
+    "preact": "^10.29.8"
+  },
+  "devDependencies": {
+    "@testing-library/preact": "^3.2.6",
+    "jsdom": "^31.3.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
   }
 }
