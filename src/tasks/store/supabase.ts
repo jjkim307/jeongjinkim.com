@@ -130,6 +130,12 @@ export function supabaseStore(client: SupabaseClient): Store {
       await run(client.from('areas').delete().eq('id', id));
     },
 
+    // entries.project_id has no cascade, so the entries go first (their occurrences cascade).
+    async deleteProject(id: string): Promise<void> {
+      await run(client.from('entries').delete().eq('project_id', id));
+      await run(client.from('projects').delete().eq('id', id));
+    },
+
     // Same order as applyChange in actions.ts.
     async apply(change: Change): Promise<void> {
       const { deleteEntryIds, deleteOccurrences, entries, occurrences } = change;

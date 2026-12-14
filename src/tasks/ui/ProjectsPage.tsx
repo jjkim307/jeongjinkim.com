@@ -85,9 +85,24 @@ type Editing =
   | { kind: 'add-project'; areaId: string }
   | { kind: 'add-area' }
   | { kind: 'delete-area'; id: string }
+  | { kind: 'delete-project'; id: string }
   | null;
 
-const DELETE_BLOCKED = 'Move its projects to another category before deleting.';
+const DELETE_BLOCKED = 'Move or delete its projects before deleting.';
+
+/** The confirmation text, naming how many entries go with the project. */
+export function deleteQuestion(name: string, entries: number): string {
+  if (entries === 0) return `Delete ${name}?`;
+  return `Delete ${name} and its ${entries} ${entries === 1 ? 'entry' : 'entries'}? This cannot be undone.`;
+}
+
+function DeleteProjectButton({ p, onClick }: { p: Project; onClick: () => void }) {
+  return (
+    <button type="button" aria-label={`Delete ${p.name}`} onClick={onClick}>
+      Delete
+    </button>
+  );
+}
 
 export function ProjectsPage(props: { tasks: Tasks }): JSX.Element {
   const { tasks } = props;
@@ -99,7 +114,9 @@ export function ProjectsPage(props: { tasks: Tasks }): JSX.Element {
   const areas = [...snapshot.areas].sort(byPosition);
   const inArea = (areaId: string) => snapshot.projects.filter((p) => p.areaId === areaId).sort(byPosition);
   const openCount = new Map<string, number>();
+  const entryCount = new Map<string, number>();
   for (const e of snapshot.entries) {
+    entryCount.set(e.projectId, (entryCount.get(e.projectId) ?? 0) + 1);
     if (isOpen(e, tasks.today)) openCount.set(e.projectId, (openCount.get(e.projectId) ?? 0) + 1);
   }
 
@@ -142,6 +159,10 @@ export function ProjectsPage(props: { tasks: Tasks }): JSX.Element {
     void tasks.saveProjects([moved, ...left]);
   };
   const setArchived = (p: Project, archived: boolean) => void tasks.saveProjects([{ ...p, archived }]);
+  const deleteProject = (p: Project) => {
+    done();
+    void tasks.deleteProject(p.id);
+  };
   const deleteArea = (a: Area) => {
     done();
     void tasks.deleteArea(a.id);
@@ -223,15 +244,31 @@ export function ProjectsPage(props: { tasks: Tasks }): JSX.Element {
                   <li key={p.id} class={p.archived ? 'pj-row archived' : 'pj-row'}>
                     {isRenaming(p.id) ? (
                       <NameField label={`Name of ${p.name}`} initial={p.name} onSave={(n) => renameProject(p, n)} onCancel={done} />
+                    ) : editing?.kind === 'delete-project' && editing.id === p.id ? (
+                      <>
+                        <span class="pj-name">{p.name}</span>
+                        <span class="pj-confirm">
+                          <span>{deleteQuestion(p.name, entryCount.get(p.id) ?? 0)}</span>
+                          <button type="button" class="pj-danger" onClick={() => deleteProject(p)}>
+                            Delete
+                          </button>
+                          <button type="button" onClick={done}>
+                            Cancel
+                          </button>
+                        </span>
+                      </>
                     ) : (
                       <>
                         <span class="pj-name">{p.name}</span>
                         {count > 0 && <span class="pj-count">{count} open</span>}
                         <span class="pj-ctl">
                           {p.archived ? (
-                            <button type="button" aria-label={`Unarchive ${p.name}`} onClick={() => setArchived(p, false)}>
-                              Unarchive
-                            </button>
+                            <>
+                              <button type="button" aria-label={`Unarchive ${p.name}`} onClick={() => setArchived(p, false)}>
+                                Unarchive
+                              </button>
+                              <DeleteProjectButton p={p} onClick={() => setEditing({ kind: 'delete-project', id: p.id })} />
+                            </>
                           ) : (
                             <>
                               <button
@@ -274,6 +311,7 @@ export function ProjectsPage(props: { tasks: Tasks }): JSX.Element {
                               <button type="button" aria-label={`Archive ${p.name}`} onClick={() => setArchived(p, true)}>
                                 Archive
                               </button>
+                              <DeleteProjectButton p={p} onClick={() => setEditing({ kind: 'delete-project', id: p.id })} />
                             </>
                           )}
                         </span>

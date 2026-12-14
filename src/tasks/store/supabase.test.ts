@@ -307,6 +307,25 @@ describe('supabaseStore.deleteArea', () => {
   });
 });
 
+describe('supabaseStore.deleteProject', () => {
+  it('deletes the entries of the project first, then the project', async () => {
+    const { client, calls } = fakeClient();
+    await supabaseStore(client).deleteProject('p1');
+    expect(calls).toEqual([
+      { table: 'entries', op: 'delete', args: [] },
+      { table: 'entries', op: 'eq', args: ['project_id', 'p1'] },
+      { table: 'projects', op: 'delete', args: [] },
+      { table: 'projects', op: 'eq', args: ['id', 'p1'] },
+    ]);
+  });
+
+  it('stops before deleting the project when deleting its entries fails', async () => {
+    const { client, calls } = fakeClient({ failOn: 'entries.delete' });
+    await expect(supabaseStore(client).deleteProject('p1')).rejects.toThrow('boom entries.delete');
+    expect(calls.some((c) => c.table === 'projects')).toBe(false);
+  });
+});
+
 describe('core migration', () => {
   const sql = readFileSync(resolve(__dirname, '../../../supabase/migrations/0001_core.sql'), 'utf8');
   const tables = ['areas', 'projects', 'entries', 'occurrences'];

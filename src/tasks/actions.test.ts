@@ -4,11 +4,14 @@ import type { Entry, Occurrence, Snapshot } from './types';
 import {
   applyChange,
   closeWaiting,
+  deleteThisAndLater,
+  deleteThisOccurrence,
   editThisAndLater,
   editThisOccurrence,
   extendWaiting,
   followUp,
   newId,
+  removeProject,
   tick,
   untick,
 } from './actions';
@@ -261,5 +264,44 @@ describe('applyChange', () => {
     expect(s.areas).toEqual(b.areas);
     expect(s.projects).toEqual(b.projects);
     expect(JSON.stringify(b)).toBe(before);
+  });
+});
+
+describe('deleting part of a repeating entry', () => {
+  it('this one hides only that day', () => {
+    expect(deleteThisOccurrence(series, '2026-12-15')).toEqual({
+      occurrences: [{ entryId: 's', day: '2026-12-15', status: 'replaced' }],
+    });
+  });
+
+  it('this and later ends the series the day before and drops later rows', () => {
+    const rows: Occurrence[] = [...occs, { entryId: 's', day: '2026-12-15', status: 'done' }, { entryId: 'x', day: '2026-12-22', status: 'done' }];
+    expect(deleteThisAndLater(series, '2026-12-15', rows)).toEqual({
+      entries: [{ ...series, repeat: { weekdays: [2], until: '2026-12-14' } }],
+      deleteOccurrences: [{ entryId: 's', day: '2026-12-15' }],
+    });
+  });
+
+  it('this and later from the first day deletes the whole series', () => {
+    expect(deleteThisAndLater(series, '2026-12-01', occs)).toEqual({ deleteEntryIds: ['s'] });
+  });
+});
+
+describe('removeProject', () => {
+  it('drops the project, its entries, and their occurrences, and nothing else', () => {
+    const s: Snapshot = {
+      areas: [{ id: 'a1', name: 'Research', position: 0 }],
+      projects: [
+        { id: 'p1', areaId: 'a1', name: 'Paper A', position: 0, archived: false },
+        { id: 'p2', areaId: 'a1', name: 'Paper B', position: 1, archived: false },
+      ],
+      entries: [series, waiting],
+      occurrences: [...occs, { entryId: 'w', day: '2026-12-02', status: 'done' }],
+    };
+    const left = removeProject(s, 'p1');
+    expect(left.projects.map((p) => p.id)).toEqual(['p2']);
+    expect(left.entries.map((e) => e.id)).toEqual(['w']);
+    expect(left.occurrences).toEqual([{ entryId: 'w', day: '2026-12-02', status: 'done' }]);
+    expect(left.areas).toEqual(s.areas);
   });
 });

@@ -224,11 +224,38 @@ describe('EntryForm', () => {
     expect(onSubmit).toHaveBeenCalledWith({ deleteEntryIds: ['carry'] });
   });
 
-  it('warns that deleting a repeating entry removes every occurrence', () => {
+  it('warns that deleting a repeating entry opened without a day removes every occurrence', () => {
     const snap = seriesSnapshot();
-    renderForm({ snapshot: snap, today: '2026-12-16', entry: snap.entries[0], occurrenceDay: '2026-12-15' });
+    const { onSubmit } = renderForm({ snapshot: snap, today: '2026-12-16', entry: snap.entries[0] });
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(screen.getByText('Delete every occurrence of this entry?')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, delete' }));
+    expect(onSubmit).toHaveBeenCalledWith({ deleteEntryIds: ['series2'] });
+  });
+
+  it('deleting one day of a repeating entry offers this one, this and later, or all', () => {
+    const snap = seriesSnapshot();
+    const series = snap.entries[0];
+    const open = () => {
+      cleanup();
+      const r = renderForm({ snapshot: snap, today: '2026-12-16', entry: series, occurrenceDay: '2026-12-15' });
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+      expect(screen.getByText('Delete which occurrences?')).toBeTruthy();
+      return r.onSubmit;
+    };
+    let onSubmit = open();
+    fireEvent.click(screen.getByRole('button', { name: 'This one' }));
+    expect(onSubmit).toHaveBeenCalledWith({ occurrences: [{ entryId: 'series2', day: '2026-12-15', status: 'replaced' }] });
+    onSubmit = open();
+    fireEvent.click(screen.getByRole('button', { name: 'This and later ones' }));
+    expect(onSubmit).toHaveBeenCalledWith({ entries: [{ ...series, repeat: { weekdays: [2], until: '2026-12-14' } }] });
+    onSubmit = open();
+    fireEvent.click(screen.getByRole('button', { name: 'All of them' }));
+    expect(onSubmit).toHaveBeenCalledWith({ deleteEntryIds: ['series2'] });
+    onSubmit = open();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
   });
 
   it('"This and later ones" splits the series into two entries', () => {

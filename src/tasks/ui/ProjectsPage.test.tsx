@@ -214,8 +214,52 @@ describe('ProjectsPage', () => {
     for (const name of ['Delete Research', 'Delete Teaching']) {
       const del = button(name) as HTMLButtonElement;
       expect(del.disabled).toBe(true);
-      expect(del.title).toBe('Move its projects to another category before deleting.');
+      expect(del.title).toBe('Move or delete its projects before deleting.');
     }
+  });
+
+  it('Delete on a project asks first, naming how many entries go with it; Cancel keeps it', async () => {
+    const s = sampleSnapshot();
+    const n = s.entries.filter((e) => e.projectId === 'p1').length;
+    await setup(s);
+    await click(button('Delete Paper A'));
+    expect(screen.getByText(`Delete Paper A and its ${n} entries? This cannot be undone.`)).toBeTruthy();
+    await click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByText('Paper A')).toBeTruthy();
+    expect(screen.queryByText(/This cannot be undone/)).toBeNull();
+  });
+
+  it('confirming removes the project, its entries, and their occurrences, and renumbers the category', async () => {
+    const s = sampleSnapshot();
+    const gone = new Set(s.entries.filter((e) => e.projectId === 'p1').map((e) => e.id));
+    const { store } = await setup(s);
+    await click(button('Delete Paper A'));
+    await click(screen.getByRole('button', { name: 'Delete' }));
+    expect(screen.queryByText('Paper A')).toBeNull();
+    const saved = await store.load();
+    expect(saved.projects.map((p) => p.id).sort()).toEqual(['p2', 'p3']);
+    expect(saved.projects.find((p) => p.id === 'p3')!.position).toBe(0);
+    expect(saved.entries.some((e) => gone.has(e.id))).toBe(false);
+    expect(saved.occurrences.some((o) => gone.has(o.entryId))).toBe(false);
+    expect(saved.entries.length).toBeGreaterThan(0);
+  });
+
+  it('archived projects can be deleted too', async () => {
+    const { store } = await setup();
+    await click(screen.getByLabelText('Show archived'));
+    await click(button('Delete Paper Z'));
+    expect(screen.getByText('Delete Paper Z and its 3 entries? This cannot be undone.')).toBeTruthy();
+    await click(screen.getByRole('button', { name: 'Delete' }));
+    expect((await store.load()).projects.map((p) => p.id).sort()).toEqual(['p1', 'p2']);
+  });
+
+  it('a project with no entries gets the short question', async () => {
+    await setup();
+    await click(button('Add project to Teaching'));
+    await type(screen.getByLabelText('New project name'), 'Course 202');
+    await key(screen.getByLabelText('New project name'), 'Enter');
+    await click(button('Delete Course 202'));
+    expect(screen.getByText('Delete Course 202?')).toBeTruthy();
   });
 
   function withEmptyCategory(): Snapshot {
