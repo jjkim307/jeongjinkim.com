@@ -100,6 +100,31 @@ export function editThisAndLater(series: Entry, day: Day, edited: Entry, occs: O
   return change;
 }
 
+/** Hides one day of a repeating entry; the rest of the series stays. */
+export function deleteThisOccurrence(series: Entry, day: Day): Change {
+  return { occurrences: [{ entryId: series.id, day, status: 'replaced' }] };
+}
+
+/** Ends the series the day before; from its first day this deletes the whole series. */
+export function deleteThisAndLater(series: Entry, day: Day, occs: Occurrence[]): Change {
+  if (day <= series.start) return { deleteEntryIds: [series.id] };
+  const change: Change = { entries: [{ ...series, repeat: { ...series.repeat!, until: addDays(day, -1) } }] };
+  const later = occs.filter((o) => o.entryId === series.id && o.day >= day);
+  if (later.length > 0) change.deleteOccurrences = later.map((o) => ({ entryId: o.entryId, day: o.day }));
+  return change;
+}
+
+/** The snapshot without the project, its entries, and their occurrences. */
+export function removeProject(s: Snapshot, id: string): Snapshot {
+  const dead = new Set(s.entries.filter((e) => e.projectId === id).map((e) => e.id));
+  return {
+    areas: s.areas,
+    projects: s.projects.filter((p) => p.id !== id),
+    entries: s.entries.filter((e) => !dead.has(e.id)),
+    occurrences: s.occurrences.filter((o) => !dead.has(o.entryId)),
+  };
+}
+
 function occKey(entryId: string, day: Day): string {
   return `${entryId}|${day}`;
 }

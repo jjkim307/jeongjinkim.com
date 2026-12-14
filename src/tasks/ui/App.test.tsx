@@ -358,6 +358,7 @@ describe('App', () => {
       saveAreas: () => Promise.resolve(),
       saveProjects: () => Promise.resolve(),
       deleteArea: () => Promise.resolve(),
+      deleteProject: () => Promise.resolve(),
       apply: () => Promise.resolve(),
     };
     render(<App store={store} auth={demoAuth()} now={now} />);

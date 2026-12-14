@@ -134,6 +134,23 @@ export function storeContract(make: () => Promise<Store>): void {
       expect((await s.load()).areas).toEqual([AREA]);
     });
 
+    it('deleteProject removes the project with its entries and their occurrences only', async () => {
+      const s = await make();
+      const other: Project = { ...PROJECT, id: 'p2', name: 'Paper B', position: 1 };
+      await s.saveAreas([AREA]);
+      await s.saveProjects([PROJECT, other]);
+      await s.apply({
+        entries: [entry('e1'), { ...entry('e2'), projectId: 'p2' }],
+        occurrences: [occ('e1', '2026-12-02'), occ('e2', '2026-12-02')],
+      });
+      await s.deleteProject('p1');
+      const snap = await s.load();
+      expect(snap.projects).toEqual([other]);
+      expect(snap.entries.map((e) => e.id)).toEqual(['e2']);
+      expect(snap.occurrences).toEqual([occ('e2', '2026-12-02')]);
+      expect(snap.areas).toEqual([AREA]);
+    });
+
     it('load returns copies that callers cannot use to corrupt the store', async () => {
       const s = await make();
       await s.saveAreas([AREA]);

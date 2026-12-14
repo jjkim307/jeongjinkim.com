@@ -14,5 +14,7 @@ export interface Store {
   saveProjects(projects: Project[]): Promise<void>; // upsert by id
   // Removes the area; rejects with AREA_IN_USE while any project, archived or not, references it.
   deleteArea(id: string): Promise<void>;
+  // Removes the project together with its entries and their occurrences.
+  deleteProject(id: string): Promise<void>;
   apply(change: Change): Promise<void>;
 }

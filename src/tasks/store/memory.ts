@@ -1,5 +1,5 @@
 import type { Area, Day, Entry, Occurrence, Project, Snapshot } from '../types';
-import { applyChange, type Change } from '../actions';
+import { applyChange, removeProject, type Change } from '../actions';
 import { addDays, weekday } from '../dates';
 import { AREA_IN_USE, type Store } from './store';
 
@@ -48,6 +48,7 @@ export function memoryStore(initial?: Snapshot): Store & { failNext(): void } {
         if (s.projects.some((p) => p.areaId === id)) throw new Error(AREA_IN_USE);
         return { ...s, areas: s.areas.filter((a) => a.id !== id) };
       }),
+    deleteProject: (id: string) => write((s) => removeProject(s, id)),
     failNext() {
       fail = true;
     },

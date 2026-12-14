@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { Area, Day, Project, Snapshot } from './types';
-import { applyChange, newId, type Change } from './actions';
+import { applyChange, newId, removeProject, type Change } from './actions';
 import { todayIn } from './dates';
 import { DEFAULT_AREAS } from './store/memory';
 import type { Store } from './store/store';
@@ -18,6 +18,7 @@ export interface Tasks {
   saveProjects(p: Project[]): Promise<boolean>; // same pattern
   saveAreas(a: Area[]): Promise<boolean>;
   deleteArea(id: string): Promise<boolean>; // removes the area and renumbers the others; same pattern
+  deleteProject(id: string): Promise<boolean>; // removes the project with its entries and renumbers the rest of its category
 }
 
 function upsert<T extends { id: string }>(rows: T[], incoming: T[]): T[] {
@@ -153,7 +154,29 @@ export function useTasks(
     },
     [optimistic, store],
   );
+  const deleteProject = useCallback(
+    (id: string) => {
+      const all = current.current?.projects ?? [];
+      const gone = all.find((p) => p.id === id);
+      // Projects left in the same category (archived too, as the page orders them), renumbered 0..n-1; only changed rows are saved.
+      const rest = all
+        .filter((p) => p.id !== id && p.areaId === gone?.areaId)
+        .sort((a, b) => a.position - b.position);
+      const renumbered = rest.flatMap((p, i) => (p.position === i ? [] : [{ ...p, position: i }]));
+      return optimistic(
+        (s) => {
+          const left = removeProject(s, id);
+          return { ...left, projects: upsert(left.projects, renumbered) };
+        },
+        async () => {
+          await store.deleteProject(id);
+          await store.saveProjects(renumbered);
+        },
+      );
+    },
+    [optimistic, store],
+  );
   const dismissError = useCallback(() => setError(null), []);
 
-  return { snapshot, today, error, dismissError, change, saveProjects, saveAreas, deleteArea };
+  return { snapshot, today, error, dismissError, change, saveProjects, saveAreas, deleteArea, deleteProject };
 }

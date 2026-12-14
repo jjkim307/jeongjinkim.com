@@ -1,6 +1,6 @@
 import type { JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { editThisAndLater, editThisOccurrence, newId, type Change } from '../actions';
+import { deleteThisAndLater, deleteThisOccurrence, editThisAndLater, editThisOccurrence, newId, type Change } from '../actions';
 import { weekday } from '../dates';
 import type { Day, Entry, Kind, Snapshot } from '../types';
 import { DatePicker } from './DatePicker';
@@ -202,6 +202,21 @@ export function EntryForm(
           <button type="button" class="ef-primary" onClick={() => saveScope(false)}>This one</button>
           <button type="button" class="ef-primary" onClick={() => saveScope(true)}>This and later ones</button>
           <button type="button" onClick={() => setAskScope(false)}>Back</button>
+        </div>
+      ) : confirmDelete && series && occurrenceDay ? (
+        <div class="ef-ask">
+          <span>Delete which occurrences?</span>
+          <button type="button" class="ef-danger" onClick={() => onSubmit(deleteThisOccurrence(series, occurrenceDay))}>
+            This one
+          </button>
+          <button type="button" class="ef-danger"
+            onClick={() => onSubmit(deleteThisAndLater(series, occurrenceDay, snapshot.occurrences))}>
+            This and later ones
+          </button>
+          <button type="button" class="ef-danger" onClick={() => onSubmit({ deleteEntryIds: [series.id] })}>
+            All of them
+          </button>
+          <button type="button" onClick={() => setConfirmDelete(false)}>Keep</button>
         </div>
       ) : confirmDelete && entry ? (
         <div class="ef-ask">
