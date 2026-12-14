@@ -98,7 +98,7 @@ h1, h2, h3 { font-weight: 600; line-height: 1.25; }
 }
 .fs-ctl button:hover { background: var(--border-light); color: var(--text); }
 #fs-value { font-family: var(--font-mono); font-size: 0.55rem; }
-.site-header nav { display: flex; gap: 1rem; }
+.site-header nav { display: flex; gap: 1.5rem; }
 .tab {
   font-size: 0.72rem;
   text-decoration: none;
@@ -285,7 +285,7 @@ main section + section { margin-top: 2.4rem; }
 @media (max-width: 720px) {
   .header-inner { flex-direction: column; align-items: center; padding: 0.6rem 1rem; }
   .logotype { flex: none; }
-  .site-header nav { flex-wrap: wrap; justify-content: center; gap: 0.2rem 1rem; }
+  .site-header nav { flex-wrap: wrap; justify-content: center; gap: 0.2rem 1.25rem; }
   .site-header { position: static; }
   .fs-ctl { display: none; }
   .hero { grid-template-columns: 1fr; gap: 2rem; }
