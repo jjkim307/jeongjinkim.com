@@ -17,6 +17,7 @@ function fakeTasks(snapshot: Snapshot = sampleSnapshot()): Tasks {
     snapshot,
     today: TODAY,
     error: null,
+    offline: false,
     dismissError: () => {},
     change: vi.fn(async () => true),
     deleteProject: async () => true,

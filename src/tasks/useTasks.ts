@@ -2,16 +2,19 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { Area, Day, Project, Snapshot } from './types';
 import { applyChange, newId, removeProject, type Change } from './actions';
 import { todayIn } from './dates';
+import type { SnapshotCache } from './offline';
 import { DEFAULT_AREAS } from './store/memory';
 import type { Store } from './store/store';
 
 export const SAVE_ERROR = 'Could not save. Check your connection and try again.';
 export const LOAD_ERROR = 'Could not load your tasks. Check your connection and reload.';
+export const OFFLINE_ERROR = 'You are offline. Changes are off until the connection returns.';
 
 export interface Tasks {
   snapshot: Snapshot | null; // null while loading
   today: Day;
   error: string | null; // last save or load error; cleared by dismissError
+  offline: boolean; // showing the saved copy because the server could not be reached; changes are refused
   dismissError(): void;
   // Optimistic: apply locally, save; on failure set error and reload from the store. Resolves true once saved.
   change(c: Change): Promise<boolean>;
@@ -35,9 +38,15 @@ export function useTasks(
   store: Store,
   timeZone: string = 'America/Chicago',
   now: () => Date = () => new Date(),
+  cache?: SnapshotCache,
 ): Tasks {
   const [snapshot, setSnapshotState] = useState<Snapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
+  const offlineRef = useRef(false);
+  offlineRef.current = offline;
+  const cacheRef = useRef(cache);
+  cacheRef.current = cache;
   const [today, setToday] = useState<Day>(() => todayIn(timeZone, now()));
   // The latest snapshot, readable synchronously by the save functions.
   const current = useRef<Snapshot | null>(null);
@@ -49,9 +58,11 @@ export function useTasks(
     setSnapshotState(s);
   }, []);
 
+  // Load from the store. If that fails and a saved copy exists, show it read-only
+  // and try again when the browser reports the connection is back.
   useEffect(() => {
     let live = true;
-    (async () => {
+    const load = async () => {
       try {
         let s = await store.load();
         if (s.areas.length === 0) {
@@ -59,13 +70,32 @@ export function useTasks(
           await store.saveAreas(areas);
           s = { ...s, areas };
         }
-        if (live) setSnapshot(s);
+        if (!live) return;
+        cacheRef.current?.write(s);
+        setSnapshot(s);
+        if (offlineRef.current) setError(null);
+        offlineRef.current = false;
+        setOffline(false);
       } catch {
-        if (live) setError(LOAD_ERROR);
+        if (!live) return;
+        const saved = cacheRef.current?.read() ?? null;
+        if (saved) {
+          if (!current.current) setSnapshot(saved);
+          offlineRef.current = true;
+          setOffline(true);
+        } else if (!current.current) {
+          setError(LOAD_ERROR);
+        }
       }
-    })();
+    };
+    void load();
+    const onOnline = () => {
+      if (offlineRef.current) void load();
+    };
+    window.addEventListener('online', onOnline);
     return () => {
       live = false;
+      window.removeEventListener('online', onOnline);
     };
   }, [store, setSnapshot]);
 
@@ -97,6 +127,10 @@ export function useTasks(
     (next: (s: Snapshot) => Snapshot, save: () => Promise<void>): Promise<boolean> => {
       const before = current.current;
       if (!before) return Promise.resolve(false);
+      if (offlineRef.current) {
+        setError(OFFLINE_ERROR);
+        return Promise.resolve(false);
+      }
       setSnapshot(next(before));
       pending.current.push(next);
       const settle = () => {
@@ -107,6 +141,7 @@ export function useTasks(
         try {
           await save();
           settle();
+          if (pending.current.length === 0 && current.current) cacheRef.current?.write(current.current);
           return true;
         } catch {
           settle();
@@ -178,5 +213,5 @@ export function useTasks(
   );
   const dismissError = useCallback(() => setError(null), []);
 
-  return { snapshot, today, error, dismissError, change, saveProjects, saveAreas, deleteArea, deleteProject };
+  return { snapshot, today, error, offline, dismissError, change, saveProjects, saveAreas, deleteArea, deleteProject };
 }
