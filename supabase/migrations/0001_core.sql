@@ -56,17 +56,17 @@ alter table entries enable row level security;
 alter table occurrences enable row level security;
 
 create policy owner_only on areas
-  to authenticated
-  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+  for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy owner_only on projects
-  to authenticated
-  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+  for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy owner_only on entries
-  to authenticated
-  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+  for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy owner_only on occurrences
-  to authenticated
-  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+  for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 -- The anonymous role gets no access at all; only signed-in users reach the tables.
 revoke all on areas from anon;

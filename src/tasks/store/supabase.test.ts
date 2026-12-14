@@ -313,7 +313,7 @@ describe('core migration', () => {
 
   it('limits every policy to signed-in users and revokes anon access', () => {
     for (const t of tables) {
-      expect(sql).toMatch(new RegExp(`create policy owner_only on ${t}\\s+to authenticated\\s+for all`));
+      expect(sql).toMatch(new RegExp(`create policy owner_only on ${t}\\s+for all to authenticated\\s+using`));
       expect(sql).toContain(`revoke all on ${t} from anon;`);
     }
   });
