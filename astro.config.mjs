@@ -8,6 +8,7 @@ export default defineConfig({
 
   redirects: {
     '/contact': '/',
+    '/prospective-students': '/',
   },
 
   integrations: [sitemap()],
