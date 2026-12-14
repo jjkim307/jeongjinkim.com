@@ -5,7 +5,7 @@ A private task manager at `/tasks` on this website. It shows today's to-dos, wai
 ## One-time setup (site owner)
 
 1. Create a free project at [supabase.com](https://supabase.com).
-2. In the project, open the SQL editor, paste the whole contents of `supabase/migrations/0001_core.sql`, and run it once.
+2. In the project, open the SQL editor and run each file in `supabase/migrations/` once, in order: `0001_core.sql` (tables and row-level security), then `0002_grants.sql` (table access for signed-in users).
 3. Under Authentication, add one user (your email and a password). Then, in the Authentication settings, **turn off new sign-ups.** Otherwise strangers could create accounts; they could not see your rows, but they could store their own data in your project.
 4. In the project's API settings, copy the Project URL and the `anon` public key.
 5. On GitHub, open the repository's Settings > Secrets and variables > Actions > Variables, and add two repository variables:
@@ -55,7 +55,7 @@ Until both variables are set, the live page shows "Tasks is not set up yet."
 | `ui/prefs.ts` | Per-device preferences: text size and how tasks are added |
 | `ui/tasks.css` | Styles, all scoped under `.tasks-app` |
 
-The page itself is `src/pages/tasks/index.astro`; the database schema is `supabase/migrations/0001_core.sql`.
+The page itself is `src/pages/tasks/index.astro`; the database schema is in `supabase/migrations/`.
 
 ### Pinned versions
 
