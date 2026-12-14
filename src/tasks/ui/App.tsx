@@ -3,6 +3,7 @@ import './tasks.css';
 import { demoAuth, supabaseAuth, type Auth } from '../auth';
 import { getClient, isConfigured } from '../config';
 import { formatLong, todayIn } from '../dates';
+import { localSnapshotCache, registerServiceWorker, type SnapshotCache } from '../offline';
 import { demoSnapshot, memoryStore } from '../store/memory';
 import type { Store } from '../store/store';
 import { supabaseStore } from '../store/supabase';
@@ -67,8 +68,11 @@ function AddModeToggle({ mode, onChange }: { mode: AddMode; onChange: (mode: Add
   );
 }
 
-function Shell({ store, auth, now, view }: { store: Store; auth: Auth; now?: () => Date; view: View }) {
-  const tasks = useTasks(store, TIME_ZONE, now);
+type Deps = { store: Store; auth: Auth; cache?: SnapshotCache };
+
+function Shell({ deps, now, view }: { deps: Deps; now?: () => Date; view: View }) {
+  const { store, auth, cache } = deps;
+  const tasks = useTasks(store, TIME_ZONE, now, cache);
   const [tab, setTab] = useState<Tab>(tabFromHash);
   const [addMode, setAddModeState] = useState<AddMode>(readAddMode);
   const wide = useWide();
@@ -86,7 +90,7 @@ function Shell({ store, auth, now, view }: { store: Store; auth: Auth; now?: () 
   }, []);
 
   return (
-    <div class={sidePage ? 'wrap wide' : 'wrap'}>
+    <div class={(sidePage ? 'wrap wide' : 'wrap') + (tasks.offline ? ' readonly' : '')}>
       <header class="bar">
         <b class="title">Tasks</b>
         <nav class="tabs">
@@ -105,10 +109,22 @@ function Shell({ store, auth, now, view }: { store: Store; auth: Auth; now?: () 
           {tab === 'today' && wide && <AddModeToggle mode={addMode} onChange={setAddMode} />}
           <TextSize scale={view.scale} onChange={view.setScale} />
         </span>
-        <button type="button" class="signout" onClick={() => void auth.signOut()}>
+        <button
+          type="button"
+          class="signout"
+          onClick={() => {
+            cache?.clear();
+            void auth.signOut();
+          }}
+        >
           Sign out
         </button>
       </header>
+      {tasks.offline && (
+        <p class="offline" role="status">
+          Offline, viewing only. Showing your tasks as of your last connection.
+        </p>
+      )}
       <ErrorBanner error={tasks.error} onDismiss={tasks.dismissError} />
       <h1 class="day">{formatLong(tasks.today)}</h1>
       {tasks.snapshot ? <Page tab={tab} tasks={tasks} addMode={addMode} /> : !tasks.error && <p class="quiet">Loading</p>}
@@ -116,25 +132,31 @@ function Shell({ store, auth, now, view }: { store: Store; auth: Auth; now?: () 
   );
 }
 
-function Gate({ store, auth, now, view }: { store: Store; auth: Auth; now?: () => Date; view: View }) {
+function Gate({ deps, now, view }: { deps: Deps; now?: () => Date; view: View }) {
+  const { auth } = deps;
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   useEffect(() => auth.onChange(setSignedIn), [auth]);
   // The signed-in Shell draws its own page wrapper, which can widen.
   if (signedIn === null) return <div class="wrap"><p class="quiet">Loading</p></div>;
   if (!signedIn) return <div class="wrap"><Login auth={auth} /></div>;
-  return <Shell store={store} auth={auth} now={now} view={view} />;
+  return <Shell deps={deps} now={now} view={view} />;
 }
 
-function pickDefaults(): { store: Store; auth: Auth } | null {
-  if (isConfigured) return { store: supabaseStore(getClient()!), auth: supabaseAuth(getClient()!) };
+function pickDefaults(): Deps | null {
+  if (isConfigured) {
+    registerServiceWorker();
+    return { store: supabaseStore(getClient()!), auth: supabaseAuth(getClient()!), cache: localSnapshotCache() };
+  }
   if (new URLSearchParams(window.location.search).has('demo')) {
     return { store: memoryStore(demoSnapshot(todayIn(TIME_ZONE))), auth: demoAuth() };
   }
   return null;
 }
 
-export default function App(props: { store?: Store; auth?: Auth; now?: () => Date }) {
-  const [deps] = useState(() => (props.store && props.auth ? { store: props.store, auth: props.auth } : pickDefaults()));
+export default function App(props: { store?: Store; auth?: Auth; cache?: SnapshotCache; now?: () => Date }) {
+  const [deps] = useState<Deps | null>(() =>
+    props.store && props.auth ? { store: props.store, auth: props.auth, cache: props.cache } : pickDefaults(),
+  );
   const [scale, setScaleState] = useState(readTextScale);
   const setScale = (next: number) => {
     setScaleState(next);
@@ -144,7 +166,7 @@ export default function App(props: { store?: Store; auth?: Auth; now?: () => Dat
   return (
     <div class="tasks-app" style={{ '--scale': String(scale) }}>
       {deps ? (
-        <Gate store={deps.store} auth={deps.auth} now={props.now} view={view} />
+        <Gate deps={deps} now={props.now} view={view} />
       ) : (
         <div class="wrap">
           <p class="quiet">Tasks is not set up yet.</p>

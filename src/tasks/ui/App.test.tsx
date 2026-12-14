@@ -5,7 +5,8 @@ import { useTasks, type Tasks } from '../useTasks';
 import { demoAuth, type Auth } from '../auth';
 import { DEFAULT_AREAS, demoSnapshot, memoryStore } from '../store/memory';
 import type { Store } from '../store/store';
-import type { Entry } from '../types';
+import type { Entry, Snapshot } from '../types';
+import type { SnapshotCache } from '../offline';
 import { sampleSnapshot } from '../fixtures';
 
 // 2026-12-15 18:00 UTC is Tuesday, December 15 in America/Chicago.
@@ -365,6 +366,83 @@ describe('App', () => {
     await waitFor(() =>
       expect(screen.getByText('Could not load your tasks. Check your connection and reload.')).toBeTruthy(),
     );
+  });
+
+  describe('offline viewing', () => {
+    const DEC13 = () => new Date('2026-12-13T18:00:00Z');
+    function memoryCache(initial: Snapshot | null): SnapshotCache & { saved: Snapshot | null } {
+      const c = {
+        saved: initial,
+        read: () => c.saved,
+        write: (s: Snapshot) => {
+          c.saved = s;
+        },
+        clear: () => {
+          c.saved = null;
+        },
+      };
+      return c;
+    }
+    // A store that cannot reach the server until reconnect() is called.
+    function flakyStore() {
+      const inner = memoryStore(sampleSnapshot());
+      let up = false;
+      const apply = vi.fn(inner.apply);
+      const store: Store = {
+        ...inner,
+        load: () => (up ? inner.load() : Promise.reject(new Error('offline'))),
+        apply,
+      };
+      return { store, apply, reconnect: () => (up = true) };
+    }
+
+    it('shows the saved copy read-only when the server cannot be reached', async () => {
+      const { store, apply } = flakyStore();
+      render(<App store={store} auth={demoAuth()} cache={memoryCache(sampleSnapshot())} now={DEC13} />);
+      expect(await screen.findByRole('status')).toBeTruthy();
+      expect(screen.getByText(/Offline, viewing only/)).toBeTruthy();
+      const box = await screen.findByRole('checkbox', { name: 'Mark done: Sample carry' });
+      await act(async () => {
+        fireEvent.click(box);
+      });
+      expect(screen.getByText('You are offline. Changes are off until the connection returns.')).toBeTruthy();
+      expect(apply).not.toHaveBeenCalled();
+      expect((box as HTMLInputElement).checked).toBe(false);
+    });
+
+    it('still shows the load error when there is no saved copy', async () => {
+      const { store } = flakyStore();
+      render(<App store={store} auth={demoAuth()} cache={memoryCache(null)} now={DEC13} />);
+      await waitFor(() =>
+        expect(screen.getByText('Could not load your tasks. Check your connection and reload.')).toBeTruthy(),
+      );
+      expect(screen.queryByText(/Offline, viewing only/)).toBeNull();
+    });
+
+    it('reloads and allows changes again when the connection returns', async () => {
+      const { store, reconnect } = flakyStore();
+      render(<App store={store} auth={demoAuth()} cache={memoryCache(sampleSnapshot())} now={DEC13} />);
+      await screen.findByText(/Offline, viewing only/);
+      reconnect();
+      await act(async () => {
+        window.dispatchEvent(new Event('online'));
+      });
+      await waitFor(() => expect(screen.queryByText(/Offline, viewing only/)).toBeNull());
+    });
+
+    it('saves each load and each change to the cache, and clears it on sign-out', async () => {
+      const store = memoryStore(sampleSnapshot());
+      const cache = memoryCache(null);
+      render(<App store={store} auth={demoAuth()} cache={cache} now={DEC13} />);
+      const box = await screen.findByRole('checkbox', { name: 'Mark done: Sample carry' });
+      expect(cache.saved).not.toBeNull();
+      await act(async () => {
+        fireEvent.click(box);
+      });
+      await waitFor(() => expect(cache.saved!.entries.find((e) => e.text === 'Sample carry')?.closedOn).toBe('2026-12-13'));
+      fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+      expect(cache.saved).toBeNull();
+    });
   });
 
   it('shows the save error and unticks the checkbox again when ticking a to-do fails', async () => {

@@ -19,6 +19,11 @@
   --hbg: #fcf3ec;
   --hline: #ecc9ae;
   --hink: #9c3d05;
+  --card: #fff;
+  --wash: #faf8f5;
+  --shadow: rgba(43, 39, 35, 0.1);
+  --today-wash: rgba(45, 91, 134, 0.06);
+  --today-line: rgba(45, 91, 134, 0.35);
   --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
   --serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
   --r: 3px;
@@ -31,6 +36,34 @@
   line-height: 1.5;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Dark mode follows the system setting. Same roles, warm dark paper. */
+@media (prefers-color-scheme: dark) {
+  .tasks-app {
+    color-scheme: dark;
+    --bg: #1c1a17;
+    --ink: #ebe6de;
+    --mute: #a59c90;
+    --faint: #6e675e;
+    --line: #2f2b26;
+    --rule: #433d35;
+    --soft: #282520;
+    --do: #4a7aa8;
+    --doink: #fff;
+    --w1: #3d3832;
+    --w2: #2c2824;
+    --wink: #d3cabd;
+    --dl: #e8833f;
+    --hbg: #2f2219;
+    --hline: #6e442a;
+    --hink: #f2a66f;
+    --card: #24211d;
+    --wash: #211e1a;
+    --shadow: rgba(0, 0, 0, 0.45);
+    --today-wash: rgba(110, 160, 210, 0.08);
+    --today-line: rgba(110, 160, 210, 0.4);
+  }
 }
 
 .tasks-app *,
@@ -175,6 +208,21 @@
   margin-top: 16px;
 }
 
+/* Offline: a quiet notice, and the add controls put away */
+.tasks-app .offline {
+  border-left: 3px solid var(--rule);
+  background: var(--soft);
+  color: var(--mute);
+  padding: 8px 12px;
+  margin: 16px 0 0;
+}
+
+.tasks-app .readonly .side,
+.tasks-app .readonly .add,
+.tasks-app .readonly .panel {
+  display: none;
+}
+
 .tasks-app .banner button {
   margin-left: auto;
   color: var(--hink);
@@ -248,10 +296,10 @@
   z-index: 20;
   width: calc(236px * var(--scale));
   padding: 10px;
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--rule);
   border-radius: 4px;
-  box-shadow: 0 8px 24px rgba(43, 39, 35, 0.1);
+  box-shadow: 0 8px 24px var(--shadow);
 }
 
 .tasks-app .dp-nav {
@@ -389,7 +437,7 @@
 .tasks-app .ef-day.on:hover {
   background: var(--ink);
   border-color: var(--ink);
-  color: #fff;
+  color: var(--bg);
   font-weight: 600;
 }
 
@@ -421,7 +469,7 @@
 .tasks-app .ef textarea {
   font: inherit;
   color: var(--ink);
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--rule);
   border-radius: var(--r);
   padding: 6px 8px;
@@ -598,7 +646,7 @@
   margin: 3px 0 0;
   border: 1.5px solid var(--mute);
   border-radius: 2px;
-  background: #fff;
+  background: var(--card);
   flex: none;
   cursor: pointer;
 }
@@ -876,7 +924,7 @@
 }
 
 .tasks-app .tl .h.w {
-  background: #faf8f5;
+  background: var(--wash);
 }
 
 .tasks-app .tl .h.t {
@@ -910,13 +958,13 @@
 }
 
 .tasks-app .tl .tint.w {
-  background: #faf8f5;
+  background: var(--wash);
 }
 
 /* Today's column: a faint blue wash with a hairline at its left edge */
 .tasks-app .tl .tint.t {
-  background: rgba(45, 91, 134, 0.06);
-  box-shadow: inset 1px 0 0 rgba(45, 91, 134, 0.35);
+  background: var(--today-wash);
+  box-shadow: inset 1px 0 0 var(--today-line);
 }
 
 .tasks-app .tl .line {
@@ -1004,7 +1052,7 @@
 
 .tasks-app .tl .b.dt,
 .tasks-app .tl .b.dt:hover {
-  background: #fff;
+  background: var(--card);
   color: var(--ink);
   border: 1.5px solid var(--ink);
   line-height: calc(17px * var(--scale));
@@ -1093,7 +1141,7 @@
 }
 
 .tasks-app .tl-legend .sw.dt {
-  background: #fff;
+  background: var(--card);
   border: 1.5px solid var(--ink);
 }
 
@@ -1108,13 +1156,19 @@
   padding: 0;
 }
 
-.tasks-app .pj-toggle {
+.tasks-app .pj-top {
   display: flex;
   justify-content: flex-end;
   align-items: center;
+  gap: 18px;
+  margin: 0 0 18px;
+}
+
+.tasks-app .pj-toggle {
+  display: flex;
+  align-items: center;
   gap: 6px;
   color: var(--mute);
-  margin: 0 0 18px;
 }
 
 .tasks-app .pj-area {
@@ -1195,7 +1249,7 @@
   font: inherit;
   font-size: calc(12.5px * var(--scale));
   color: var(--mute);
-  background: #fff;
+  background: var(--card);
   border: 1px solid transparent;
   border-radius: var(--r);
   padding: 1px 2px;

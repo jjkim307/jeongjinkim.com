@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { newId } from '../actions';
+import { downloadCsv } from '../exportCsv';
 import type { Area, Day, Entry, Project } from '../types';
 import type { Tasks } from '../useTasks';
 
@@ -170,10 +171,15 @@ export function ProjectsPage(props: { tasks: Tasks }): JSX.Element {
 
   return (
     <div class="projects" data-page="projects">
-      <label class="pj-toggle">
-        <input type="checkbox" checked={showArchived} onChange={() => setShowArchived(!showArchived)} />
-        Show archived
-      </label>
+      <div class="pj-top">
+        <button type="button" class="pj-export" onClick={() => downloadCsv(snapshot, tasks.today)}>
+          Download spreadsheet
+        </button>
+        <label class="pj-toggle">
+          <input type="checkbox" checked={showArchived} onChange={() => setShowArchived(!showArchived)} />
+          Show archived
+        </label>
+      </div>
 
       {areas.map((a, ai) => {
         const all = inArea(a.id);
