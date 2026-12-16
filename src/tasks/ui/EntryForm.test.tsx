@@ -20,7 +20,7 @@ describe('emptyDraft and draftFromEntry', () => {
   it('starts today with everything empty', () => {
     expect(emptyDraft(TODAY)).toEqual({
       kind: 'todo', projectId: null, text: '', note: '', start: TODAY, end: null,
-      time: '', hard: false, repeats: false, weekdays: [], until: null,
+      time: '', hard: false, repeats: false, weekdays: [], until: null, calendar: null,
     });
     expect(emptyDraft(TODAY, 'date').kind).toBe('date');
   });
@@ -32,7 +32,7 @@ describe('emptyDraft and draftFromEntry', () => {
     };
     expect(draftFromEntry(e)).toEqual({
       kind: 'date', projectId: 'p1', text: 'Seminar', note: '', start: '2026-12-06', end: null,
-      time: '15:00', hard: true, repeats: true, weekdays: [0], until: '2027-01-31',
+      time: '15:00', hard: true, repeats: true, weekdays: [0], until: '2027-01-31', calendar: null,
     });
   });
 });
@@ -148,6 +148,31 @@ describe('EntryForm', () => {
       time: null, hard: false, closedOn: null, repeat: null, note: null,
     });
     expect(typeof change.entries![0].id).toBe('string');
+  });
+
+  it('ticks Show in calendar by default only for hard or timed entries, and saves an override', () => {
+    const { onSubmit } = renderForm();
+    const box = screen.getByLabelText('Show in calendar') as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    fireEvent.click(screen.getByLabelText('Hard deadline'));
+    expect(box.checked).toBe(true);
+    fireEvent.click(screen.getByLabelText('Hard deadline'));
+    fireEvent.click(box);
+    expect(box.checked).toBe(true);
+    fireEvent.change(screen.getByLabelText('Project'), { target: { value: 'p2' } });
+    fireEvent.input(screen.getByLabelText('Text'), { target: { value: 'Grade quizzes' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit.mock.calls[0][0].entries![0].calendar).toBe(true);
+  });
+
+  it('saves no override when the box is left at its default', () => {
+    const { onSubmit } = renderForm();
+    fireEvent.change(screen.getByLabelText('Project'), { target: { value: 'p2' } });
+    fireEvent.input(screen.getByLabelText('Text'), { target: { value: 'Grade quizzes' } });
+    fireEvent.click(screen.getByLabelText('Show in calendar'));
+    fireEvent.click(screen.getByLabelText('Show in calendar'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect('calendar' in onSubmit.mock.calls[0][0].entries![0]).toBe(false);
   });
 
   it('lists projects by area and leaves archived ones out', () => {

@@ -11,6 +11,7 @@ export interface Entry {
   hard: boolean;         // todo or date only
   closedOn: Day | null;  // day it was ticked or closed; always null for a repeating entry
   repeat: Repeat | null; // todo or date only
+  calendar?: boolean | null; // in the calendar feed: true or false overrides the default; null or missing uses it
 }
 export type OccurrenceStatus = 'done' | 'missed' | 'replaced';
 export interface Occurrence { entryId: string; day: Day; status: OccurrenceStatus }

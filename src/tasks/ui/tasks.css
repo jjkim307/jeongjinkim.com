@@ -1321,3 +1321,44 @@
 .tasks-app .pj-add-area {
   margin-top: 4px;
 }
+
+/* Calendar link, at the foot of the Projects page */
+.tasks-app .pj-cal {
+  margin-top: 36px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+.tasks-app .pj-cal h2 {
+  margin: 0 0 6px;
+  font-family: var(--serif);
+  font-size: calc(18px * var(--scale));
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.tasks-app .pj-cal p {
+  margin: 0 0 10px;
+}
+
+.tasks-app .pj-cal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.tasks-app .pj-cal-actions a {
+  color: var(--do);
+}
+
+.tasks-app .pj-cal-make {
+  color: var(--doink);
+  background: var(--do);
+}
+
+.tasks-app .pj-cal-make:hover {
+  color: var(--doink);
+  background: var(--do);
+  filter: brightness(1.1);
+}

@@ -43,13 +43,13 @@ describe('toCsv', () => {
 
   it('starts with the header', () => {
     expect(lines[0]).toBe(
-      'Category,Project,Archived,Kind,Text,Note,Start,End,Time,Hard,Closed on,Repeats on,Repeat until,Done days,Missed days,Skipped days',
+      'Category,Project,Archived,Kind,Text,Note,Start,End,Time,Hard,Closed on,Repeats on,Repeat until,Done days,Missed days,Skipped days,Calendar',
     );
   });
 
   it('orders by category, project, then start day, and quotes commas and quotes', () => {
-    expect(lines[1]).toBe('Research,Paper A,,To-do,"Write ""intro"", then methods",,2026-12-01,,,Yes,2026-12-02,,,,,');
-    expect(lines[2]).toBe('Research,Paper A,,Waiting,Coauthor on draft,,2026-12-03,2026-12-10,,,,,,,,');
+    expect(lines[1]).toBe('Research,Paper A,,To-do,"Write ""intro"", then methods",,2026-12-01,,,Yes,2026-12-02,,,,,,');
+    expect(lines[2]).toBe('Research,Paper A,,Waiting,Coauthor on draft,,2026-12-03,2026-12-10,,,,,,,,,');
   });
 
   it('keeps a project with no entries and a category with no projects', () => {
@@ -59,7 +59,7 @@ describe('toCsv', () => {
 
   it('writes repeat days and per-day statuses', () => {
     expect(lines[4]).toBe(
-      'Teaching,Course X,,To-do,Office hours,,2026-12-01,,10:00,,,Tue Thu,2026-12-31,2026-12-01; 2026-12-03,2026-12-08,2026-12-10',
+      'Teaching,Course X,,To-do,Office hours,,2026-12-01,,10:00,,,Tue Thu,2026-12-31,2026-12-01; 2026-12-03,2026-12-08,2026-12-10,',
     );
   });
 

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import './tasks.css';
 import { demoAuth, supabaseAuth, type Auth } from '../auth';
-import { getClient, isConfigured } from '../config';
+import { getClient, isConfigured, SUPABASE_URL } from '../config';
+import { memoryFeed, supabaseFeed, type Feed } from '../feed';
 import { formatLong, todayIn } from '../dates';
 import { localSnapshotCache, registerServiceWorker, type SnapshotCache } from '../offline';
 import { demoSnapshot, memoryStore } from '../store/memory';
@@ -22,8 +23,8 @@ function tabFromHash(): Tab {
 }
 
 /** The one place that maps a tab to its page. */
-function Page({ tab, tasks, addMode }: { tab: Tab; tasks: Tasks; addMode: AddMode }) {
-  if (tab === 'projects') return <ProjectsPage tasks={tasks} />;
+function Page({ tab, tasks, addMode, feed }: { tab: Tab; tasks: Tasks; addMode: AddMode; feed?: Feed }) {
+  if (tab === 'projects') return <ProjectsPage tasks={tasks} feed={feed} />;
   return <TodayPage tasks={tasks} addMode={addMode} />;
 }
 
@@ -68,7 +69,7 @@ function AddModeToggle({ mode, onChange }: { mode: AddMode; onChange: (mode: Add
   );
 }
 
-type Deps = { store: Store; auth: Auth; cache?: SnapshotCache };
+type Deps = { store: Store; auth: Auth; cache?: SnapshotCache; feed?: Feed };
 
 function Shell({ deps, now, view }: { deps: Deps; now?: () => Date; view: View }) {
   const { store, auth, cache } = deps;
@@ -127,7 +128,7 @@ function Shell({ deps, now, view }: { deps: Deps; now?: () => Date; view: View }
       )}
       <ErrorBanner error={tasks.error} onDismiss={tasks.dismissError} />
       <h1 class="day">{formatLong(tasks.today)}</h1>
-      {tasks.snapshot ? <Page tab={tab} tasks={tasks} addMode={addMode} /> : !tasks.error && <p class="quiet">Loading</p>}
+      {tasks.snapshot ? <Page tab={tab} tasks={tasks} addMode={addMode} feed={deps.feed} /> : !tasks.error && <p class="quiet">Loading</p>}
     </div>
   );
 }
@@ -145,17 +146,23 @@ function Gate({ deps, now, view }: { deps: Deps; now?: () => Date; view: View })
 function pickDefaults(): Deps | null {
   if (isConfigured) {
     registerServiceWorker();
-    return { store: supabaseStore(getClient()!), auth: supabaseAuth(getClient()!), cache: localSnapshotCache() };
+    const client = getClient()!;
+    return {
+      store: supabaseStore(client),
+      auth: supabaseAuth(client),
+      cache: localSnapshotCache(),
+      feed: supabaseFeed(client, SUPABASE_URL!),
+    };
   }
   if (new URLSearchParams(window.location.search).has('demo')) {
-    return { store: memoryStore(demoSnapshot(todayIn(TIME_ZONE))), auth: demoAuth() };
+    return { store: memoryStore(demoSnapshot(todayIn(TIME_ZONE))), auth: demoAuth(), feed: memoryFeed() };
   }
   return null;
 }
 
-export default function App(props: { store?: Store; auth?: Auth; cache?: SnapshotCache; now?: () => Date }) {
+export default function App(props: { store?: Store; auth?: Auth; cache?: SnapshotCache; feed?: Feed; now?: () => Date }) {
   const [deps] = useState<Deps | null>(() =>
-    props.store && props.auth ? { store: props.store, auth: props.auth, cache: props.cache } : pickDefaults(),
+    props.store && props.auth ? { store: props.store, auth: props.auth, cache: props.cache, feed: props.feed } : pickDefaults(),
   );
   const [scale, setScaleState] = useState(readTextScale);
   const setScale = (next: number) => {

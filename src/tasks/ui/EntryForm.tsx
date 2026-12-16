@@ -3,8 +3,17 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { deleteThisAndLater, deleteThisOccurrence, editThisAndLater, editThisOccurrence, newId, type Change } from '../actions';
 import { weekday } from '../dates';
 import type { Day, Entry, Kind, Snapshot } from '../types';
+import { inCalendar } from '../calendar';
 import { DatePicker } from './DatePicker';
 import { draftFromEntry, draftToEntry, emptyDraft, validateDraft, type Draft } from './entryDraft';
+
+/** Whether the entry being edited would show in the calendar: its own choice, else the default for its kind. */
+function calendarDefault(d: Draft): boolean {
+  return inCalendar({ kind: d.kind, hard: d.kind !== 'waiting' && d.hard, time: d.kind === 'waiting' || d.time === '' ? null : d.time });
+}
+function calendarShown(d: Draft): boolean {
+  return d.calendar ?? calendarDefault(d);
+}
 
 type Props = {
   snapshot: Snapshot;
@@ -55,6 +64,11 @@ export function EntryForm(
     if (kind === 'waiting') set({ kind, hard: false, repeats: false, weekdays: [], until: null, time: '' });
     else if (kind === 'date') set({ kind, end: null });
     else set({ kind });
+  }
+
+  // A choice equal to the default is stored as no choice, so the default keeps following the entry.
+  function setCalendar(shown: boolean) {
+    setDraft((d) => ({ ...d, calendar: shown === calendarDefault(d) ? null : shown }));
   }
 
   function setRepeats(repeats: boolean) {
@@ -153,20 +167,27 @@ export function EntryForm(
           </label>
         )}
 
-        {draft.kind !== 'waiting' && (
-          <div class="ef-checks">
-            <label class="ef-check">
-              <input type="checkbox" checked={draft.hard}
-                onChange={(e) => set({ hard: (e.currentTarget as HTMLInputElement).checked })} />
-              Hard deadline
-            </label>
-            <label class="ef-check">
-              <input type="checkbox" checked={draft.repeats}
-                onChange={(e) => setRepeats((e.currentTarget as HTMLInputElement).checked)} />
-              Repeats weekly
-            </label>
-          </div>
-        )}
+        <div class="ef-checks">
+          {draft.kind !== 'waiting' && (
+            <>
+              <label class="ef-check">
+                <input type="checkbox" checked={draft.hard}
+                  onChange={(e) => set({ hard: (e.currentTarget as HTMLInputElement).checked })} />
+                Hard deadline
+              </label>
+              <label class="ef-check">
+                <input type="checkbox" checked={draft.repeats}
+                  onChange={(e) => setRepeats((e.currentTarget as HTMLInputElement).checked)} />
+                Repeats weekly
+              </label>
+            </>
+          )}
+          <label class="ef-check">
+            <input type="checkbox" checked={calendarShown(draft)}
+              onChange={(e) => setCalendar((e.currentTarget as HTMLInputElement).checked)} />
+            Show in calendar
+          </label>
+        </div>
 
         {draft.kind !== 'waiting' && draft.repeats && (
           <div class="ef-repeat ef-wide">

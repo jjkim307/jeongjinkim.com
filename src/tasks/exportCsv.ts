@@ -21,6 +21,7 @@ const HEADER = [
   'Done days',
   'Missed days',
   'Skipped days',
+  'Calendar',
 ];
 
 const KIND: Record<Kind, string> = { todo: 'To-do', waiting: 'Waiting', date: 'Date' };
@@ -64,6 +65,7 @@ export function toCsv(s: Snapshot): string {
           days('done'),
           days('missed'),
           days('replaced'),
+          e.calendar === true ? 'Show' : e.calendar === false ? 'Hide' : '',
         ]);
       }
     }

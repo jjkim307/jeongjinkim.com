@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { newId } from '../actions';
 import { downloadCsv } from '../exportCsv';
+import type { Feed } from '../feed';
 import type { Area, Day, Entry, Project } from '../types';
 import type { Tasks } from '../useTasks';
 
@@ -105,7 +106,81 @@ function DeleteProjectButton({ p, onClick }: { p: Project; onClick: () => void }
   );
 }
 
-export function ProjectsPage(props: { tasks: Tasks }): JSX.Element {
+type FeedState = { status: 'loading' } | { status: 'none' } | { status: 'ready'; url: string } | { status: 'error' };
+
+/** The calendar link: make it once, copy it into Apple Calendar, or replace it. */
+export function CalendarLink({ feed }: { feed: Feed }) {
+  const [state, setState] = useState<FeedState>({ status: 'loading' });
+  const [confirming, setConfirming] = useState(false);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    let live = true;
+    feed.get().then(
+      (url) => live && setState(url ? { status: 'ready', url } : { status: 'none' }),
+      () => live && setState({ status: 'error' }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [feed]);
+
+  const renew = () => {
+    setConfirming(false);
+    setCopied(false);
+    feed.renew().then(
+      (url) => setState({ status: 'ready', url }),
+      () => setState({ status: 'error' }),
+    );
+  };
+  const copy = (url: string) => {
+    navigator.clipboard?.writeText(url).then(() => setCopied(true), () => setCopied(false));
+  };
+
+  return (
+    <section class="pj-cal" aria-labelledby="pj-cal-head">
+      <h2 id="pj-cal-head">Apple Calendar</h2>
+      <p class="quiet">
+        Dates, hard deadlines, and to-dos with a time appear in Apple Calendar. Use "Show in calendar" on an entry to
+        add or remove it.
+      </p>
+      {state.status === 'loading' && <p class="quiet">Loading</p>}
+      {state.status === 'error' && <p class="pj-error">Could not reach the calendar link. Check your connection and reload.</p>}
+      {state.status === 'none' && (
+        <button type="button" class="pj-cal-make" onClick={renew}>
+          Make calendar link
+        </button>
+      )}
+      {state.status === 'ready' && (
+        <>
+          <p class="pj-cal-actions">
+            <a href={state.url}>Subscribe in Calendar</a>
+            <button type="button" onClick={() => copy(state.url)}>
+              {copied ? 'Copied' : 'Copy link'}
+            </button>
+            {confirming ? (
+              <span class="pj-confirm">
+                <span>Make a new link? The old one stops working.</span>
+                <button type="button" class="pj-danger" onClick={renew}>
+                  Make new link
+                </button>
+                <button type="button" onClick={() => setConfirming(false)}>
+                  Cancel
+                </button>
+              </span>
+            ) : (
+              <button type="button" onClick={() => setConfirming(true)}>
+                Make a new link
+              </button>
+            )}
+          </p>
+          <p class="quiet">Keep this link private: anyone who has it can see these entries.</p>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function ProjectsPage(props: { tasks: Tasks; feed?: Feed }): JSX.Element {
   const { tasks } = props;
   const [editing, setEditing] = useState<Editing>(null);
   const [showArchived, setShowArchived] = useState(false);
@@ -355,6 +430,8 @@ export function ProjectsPage(props: { tasks: Tasks }): JSX.Element {
           </button>
         )}
       </div>
+
+      {props.feed && <CalendarLink feed={props.feed} />}
     </div>
   );
 }

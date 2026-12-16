@@ -15,6 +15,7 @@ export interface Draft {
   repeats: boolean;
   weekdays: number[];
   until: Day | null;
+  calendar: boolean | null; // null: the calendar default for this kind of entry
 }
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -22,7 +23,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 export function emptyDraft(today: Day, kind: Kind = 'todo'): Draft {
   return {
     kind, projectId: null, text: '', note: '', start: today, end: null,
-    time: '', hard: false, repeats: false, weekdays: [], until: null,
+    time: '', hard: false, repeats: false, weekdays: [], until: null, calendar: null,
   };
 }
 
@@ -39,6 +40,7 @@ export function draftFromEntry(e: Entry): Draft {
     repeats: e.repeat !== null,
     weekdays: e.repeat ? [...e.repeat.weekdays] : [],
     until: e.repeat ? e.repeat.until : null,
+    calendar: e.calendar ?? null,
   };
 }
 
@@ -72,5 +74,6 @@ export function draftToEntry(d: Draft, id: string, closedOn: Day | null): Entry 
     repeat: !waiting && d.repeats && d.until !== null
       ? { weekdays: [...d.weekdays].sort((a, b) => a - b), until: d.until }
       : null,
+    ...(d.calendar === null ? {} : { calendar: d.calendar }),
   };
 }

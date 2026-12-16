@@ -4,7 +4,8 @@ import { sampleSnapshot } from '../fixtures';
 import { memoryStore } from '../store/memory';
 import type { Snapshot } from '../types';
 import { useTasks } from '../useTasks';
-import { ProjectsPage } from './ProjectsPage';
+import { CalendarLink, ProjectsPage } from './ProjectsPage';
+import { memoryFeed } from '../feed';
 
 // 18:00 UTC is midday in America/Chicago on the same day.
 const at = (day: string) => () => new Date(`${day}T18:00:00Z`);
@@ -295,5 +296,32 @@ describe('ProjectsPage', () => {
     expect(screen.queryByText('Delete Mentoring?')).toBeNull();
     expect(screen.getByRole('region', { name: 'Mentoring' })).toBeTruthy();
     expect((await store.load()).areas).toHaveLength(3);
+  });
+});
+
+describe('CalendarLink', () => {
+  it('makes a link, then replaces it only after confirming', async () => {
+    const feed = memoryFeed();
+    render(<CalendarLink feed={feed} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Make calendar link' }));
+    const link = (await screen.findByRole('link', { name: 'Subscribe in Calendar' })) as HTMLAnchorElement;
+    const first = link.getAttribute('href')!;
+    expect(first).toMatch(/^webcal:\/\/demo\.invalid\/functions\/v1\/calendar\?token=[0-9a-f]{48}$/);
+    fireEvent.click(screen.getByRole('button', { name: 'Make a new link' }));
+    expect(screen.getByText('Make a new link? The old one stops working.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(link.getAttribute('href')).toBe(first);
+    fireEvent.click(screen.getByRole('button', { name: 'Make a new link' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Make new link' }));
+    });
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Subscribe in Calendar' }).getAttribute('href')).not.toBe(first));
+  });
+
+  it('shows an existing link without making one', async () => {
+    const feed = memoryFeed();
+    const url = await feed.renew();
+    render(<CalendarLink feed={feed} />);
+    expect((await screen.findByRole('link', { name: 'Subscribe in Calendar' })).getAttribute('href')).toBe(url);
   });
 });

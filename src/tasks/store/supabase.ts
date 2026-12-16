@@ -11,6 +11,7 @@ export interface EntryRow {
   id: string; project_id: string; kind: Kind; text: string; note: string | null;
   start_day: Day; end_day: Day | null; day_time: string | null; hard: boolean;
   closed_on: Day | null; repeat_weekdays: number[] | null; repeat_until: Day | null;
+  in_calendar: boolean | null;
 }
 export interface OccurrenceRow { entry_id: string; day: Day; status: OccurrenceStatus }
 
@@ -42,6 +43,7 @@ export function entryToRow(e: Entry): EntryRow {
     closed_on: e.closedOn,
     repeat_weekdays: e.repeat ? [...e.repeat.weekdays] : null,
     repeat_until: e.repeat ? e.repeat.until : null,
+    in_calendar: e.calendar ?? null,
   };
 }
 export function rowToEntry(r: EntryRow): Entry {
@@ -61,6 +63,8 @@ export function rowToEntry(r: EntryRow): Entry {
       r.repeat_weekdays !== null && r.repeat_until !== null
         ? { weekdays: [...r.repeat_weekdays], until: r.repeat_until }
         : null,
+    // Left off when null, so entries without an override compare equal to ones never given one.
+    ...(r.in_calendar === true || r.in_calendar === false ? { calendar: r.in_calendar } : {}),
   };
 }
 

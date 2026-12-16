@@ -52,6 +52,17 @@ const AREA: Area = { id: 'a1', name: 'Research', position: 2 };
 const PROJECT: Project = { id: 'p1', areaId: 'a1', name: 'Paper A', position: 1, archived: true };
 const OCC: Occurrence = { entryId: repeatingDate.id, day: '2026-12-08', status: 'done' };
 
+describe('calendar override mapping', () => {
+  it('round-trips true and false, and leaves the field off when null', async () => {
+    const { entryToRow, rowToEntry } = await import('./supabase');
+    const e = { id: 'x', projectId: 'p1', kind: 'todo' as const, text: 't', note: null, start: '2026-12-01', end: null, time: null, hard: false, closedOn: null, repeat: null };
+    expect(rowToEntry(entryToRow({ ...e, calendar: true })).calendar).toBe(true);
+    expect(rowToEntry(entryToRow({ ...e, calendar: false })).calendar).toBe(false);
+    expect(entryToRow(e).in_calendar).toBeNull();
+    expect('calendar' in rowToEntry(entryToRow(e))).toBe(false);
+  });
+});
+
 describe('mappers', () => {
   it('round-trips entries', () => {
     for (const e of [plainTodo, repeatingDate, waitingOpen]) {
@@ -73,6 +84,7 @@ describe('mappers', () => {
       closed_on: null,
       repeat_weekdays: [2],
       repeat_until: '2026-12-22',
+      in_calendar: null,
     });
     const plain = entryToRow(plainTodo);
     expect(plain.repeat_weekdays).toBeNull();
